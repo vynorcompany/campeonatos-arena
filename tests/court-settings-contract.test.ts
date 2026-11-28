@@ -26,3 +26,18 @@ test('court facade invalidates booking views only on success and hides internal 
  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/court-settings/mutation.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,withBackendOrigin({exports:exported,encodeURIComponent,process:{env:{VX4_BACKEND_ORIGIN:'https://backend.example.test'}},require:(name:string)=>{assert.ok(name in modules,name);return modules[name];}}));
  await exported.runCourtSettingsMutation('online',new FormData());assert.equal(calendars,0);assert.equal(paths.length,0);result={error:null,cacheSlugs:['arena']};const response=await exported.runCourtSettingsMutation('online',new FormData());assert.equal(calendars,1);assert.ok(paths.includes('/reservar/arena'));assert.equal('cacheSlugs'in response,false);
 });
+
+test('court settings expose schedule only on explicit request and preserve the legacy strict shape', async () => {
+ const exported: Record<string, Function> = {};
+ const modules: Record<string, unknown> = {
+  'next/server': { NextResponse: { json: (body: unknown, init?: ResponseInit) => Response.json(body, init) } },
+  '@/lib/backend/services/management-session': { requireArenaAccess: async () => ({ arenaId: 'own', arenaRole: 'OWNER', systemRole: 'ADMIN', viewPermissions: [], editPermissions: [] }) },
+  '@/lib/permissions': { canViewModule: () => true, canPerformPermission: () => true },
+  '@/lib/backend/services/court-settings-data': { resolveCourtConfiguration: async (arenaId: string) => { assert.equal(arenaId,'own'); return { arena: { slug:'own', scheduleStartMinute:420, scheduleEndMinute:1380, scheduleSlotMinutes:40 }, courts: [] }; } },
+ };
+ vm.runInNewContext(ts.transpileModule(readFileSync('src/app/api/management/court-settings/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exported,require:(name:string)=>{assert.ok(name in modules,name);return modules[name];}});
+ const get = (query:string) => exported.GET({nextUrl:new URL('https://backend.invalid/api/management/court-settings'+query)});
+ assert.deepEqual(await (await get('')).json(),{arena:{slug:'own'},courts:[]});
+ const explicit=await get('?includeSchedule=true');assert.equal((await explicit.json()).arena.scheduleSlotMinutes,40);assert.equal(explicit.headers.get('cache-control'),'private, no-store');
+ for(const query of ['?arenaId=foreign','?includeSchedule=true&arenaId=foreign','?includeSchedule=true&includeSchedule=true','?includeSchedule=false']) assert.equal((await get(query)).status,400);
+});
