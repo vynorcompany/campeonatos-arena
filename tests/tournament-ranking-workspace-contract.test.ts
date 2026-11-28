@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -7,7 +8,7 @@ import * as contracts from "../src/lib/backend/contracts/tournament-ranking-work
 import * as rankingPeriod from "../src/lib/ranking/period";
 import * as generalFeed from "../src/lib/ranking/general-feed";
 function load(file:string,dependencies:Record<string,unknown>,extra:Record<string,unknown>={}){
- const exports:Record<string,Function>={};vm.runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,...extra,require(name:string){if(name==="server-only")return{};assert.ok(name in dependencies,name);return dependencies[name];}});return exports;
+ const exports:Record<string,Function>={};vm.runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,withBackendOrigin({exports,...extra,require(name:string){if(name==="server-only")return{};assert.ok(name in dependencies,name);return dependencies[name];}}));return exports;
 }
 test("ranking query rejects caller authority and duplicate-shaped identifiers",()=>{
  assert.equal(contracts.tournamentRankingQuerySchema.safeParse({rankingId:"own",period:"custom",start:"invalid"}).success,true);

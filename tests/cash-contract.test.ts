@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -18,7 +19,7 @@ test('cash contracts refuse caller authority, dates and hidden financial fields'
 test('cash facade refreshes confirmed writes only and hides transport errors', async () => {
   const paths: string[] = []; let result: object = {}; let fail = false; const exported: Record<string, Function> = {};
   const modules: Record<string, unknown> = { 'server-only': {}, 'next/cache': { revalidatePath: (p: string) => paths.push(p) }, '@/lib/backend/cash-mutations-client': { remoteCashMutation: async () => { if (fail) throw Error('private connection'); return result; } } };
-  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/products/cash-mutation.ts','utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: exported, process: { env: { VX4_BACKEND_ORIGIN: 'https://backend.example.test' } }, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } });
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/products/cash-mutation.ts','utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({ exports: exported, process: { env: { VX4_BACKEND_ORIGIN: 'https://backend.example.test' } }, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } }));
   for (const operation of ['open','movement','close']) { await exported.runCashMutation(operation, new FormData()); assert.deepEqual(paths, ['/pdv/caixa','/relatorios/caixa','/painel']); paths.length = 0; }
   result = { error: 'Caixa encerrado.' }; assert.deepEqual(await exported.runCashMutation('movement', new FormData()), result); assert.deepEqual(paths, []);
   fail = true; const failure = await exported.runCashMutation('open', new FormData()); assert.equal(failure.error.includes('private'), false); assert.deepEqual(paths, []);
@@ -26,7 +27,7 @@ test('cash facade refreshes confirmed writes only and hides transport errors', a
 test('cash transport strips authority, rejects repeated fields and does not retry writes', async () => {
   const calls: {url: URL; init: RequestInit}[] = []; let fail = false; const exported: Record<string, Function> = {};
   const modules: Record<string, unknown> = { 'server-only': {}, 'next/headers': { headers: async () => new Headers({ origin: 'https://front.example.test' }) }, '@/lib/backend/http-client': { backendOrigin }, '@/lib/backend/management-context-client': { managementCookieHeader: async () => 'padel_session=fixture' }, '@/lib/backend/contracts/cash-register': contracts };
-  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/backend/cash-mutations-client.ts','utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: exported, URL, AbortSignal, JSON, Object, Error, fetch: async (url: URL, init: RequestInit) => { calls.push({url,init}); if (fail) throw Error('timeout'); return Response.json({}); }, require: (name: string) => { assert.ok(name in modules,name); return modules[name]; } });
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/backend/cash-mutations-client.ts','utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({ exports: exported, URL, AbortSignal, JSON, Object, Error, fetch: async (url: URL, init: RequestInit) => { calls.push({url,init}); if (fail) throw Error('timeout'); return Response.json({}); }, require: (name: string) => { assert.ok(name in modules,name); return modules[name]; } }));
   const form = new FormData(); form.set('openingAmount','10,00'); form.set('arenaId','forged');
   await exported.remoteCashMutation('https://backend.example.test','open',form); assert.deepEqual(JSON.parse(calls[0].init.body as string),{fields:{openingAmount:'10,00'}}); assert.equal(new Headers(calls[0].init.headers).get('cookie'),'padel_session=fixture'); assert.equal(new Headers(calls[0].init.headers).get('authorization'),null); assert.equal(calls[0].init.redirect,'error'); assert.equal(calls[0].init.cache,'no-store');
   form.append('openingAmount','20,00'); await assert.rejects(exported.remoteCashMutation('https://backend.example.test','open',form)); assert.equal(calls.length,1);

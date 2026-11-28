@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -10,13 +11,13 @@ function fixture(value: unknown, fail = false) {
   const requests: Array<{ path: string; options: RequestInit | undefined }> = [];
   const exports: Record<string, Function> = {};
   const httpExports: Record<string, Function> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../src/lib/backend/http-client.ts", import.meta.url), "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, {
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../src/lib/backend/http-client.ts", import.meta.url), "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, withBackendOrigin({
     exports: httpExports, URL, AbortSignal,
     require: (name: string) => { if (name === "zod") return zod; throw Error("Unexpected " + name); },
     fetch: async (url: URL, options: RequestInit) => { requests.push({ path: url.pathname, options }); if (fail) throw Error("private provider credential"); return Response.json(value); },
-  });
+  }));
   const source = readFileSync(new URL("../src/lib/agency/pages.ts", import.meta.url), "utf8");
-  vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, {
+  vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, withBackendOrigin({
     exports, Date, process: { env: { VX4_BACKEND_ORIGIN: "http://backend.test" } },
     require(name: string) {
       if (name === "server-only") return {};
@@ -25,7 +26,7 @@ function fixture(value: unknown, fail = false) {
       if (name.endsWith("http-client")) return httpExports;
       throw Error("Unexpected " + name);
     },
-  });
+  }));
   return { exports, requests };
 }
 test("agency page transport forwards only management cookies and decodes declared dates", async () => {

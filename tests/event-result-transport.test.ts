@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
@@ -7,7 +8,7 @@ import * as contracts from '../src/lib/backend/contracts/event-results';
 function fixture(outcome:unknown,fail=false){
  const requests:{url:string,init:RequestInit}[]=[],cache:string[]=[];const exports:Record<string,Function>={};
  const source=readFileSync(new URL('../src/lib/portal/event-result-mutation.ts',import.meta.url),'utf8');
- vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,URL,FormData,Error,AbortSignal,process:{env:{VX4_BACKEND_ORIGIN:'http://backend.test'}},fetch:async(url:URL,init:RequestInit)=>{requests.push({url:String(url),init});if(fail)throw Error('private provider failure');return Response.json(outcome);},require(name:string){if(name==='server-only')return{};if(name==='next/headers')return{cookies:async()=>({get:(key:string)=>({value:({'padel_session':'management','padel_arena':'selected','arena_player_session':'athlete',secret:'hidden'}as Record<string,string>)[key]})}),headers:async()=>new Headers({origin:'https://portal.test'})};if(name==='next/cache')return{revalidatePath:(path:string)=>cache.push(path)};if(name.endsWith('http-client'))return{backendOrigin:(value:string)=>new URL(value)};if(name.endsWith('event-results'))return contracts;throw Error('Unexpected '+name);}});
+ vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,withBackendOrigin({exports,URL,FormData,Error,AbortSignal,process:{env:{VX4_BACKEND_ORIGIN:'http://backend.test'}},fetch:async(url:URL,init:RequestInit)=>{requests.push({url:String(url),init});if(fail)throw Error('private provider failure');return Response.json(outcome);},require(name:string){if(name==='server-only')return{};if(name==='next/headers')return{cookies:async()=>({get:(key:string)=>({value:({'padel_session':'management','padel_arena':'selected','arena_player_session':'athlete',secret:'hidden'}as Record<string,string>)[key]})}),headers:async()=>new Headers({origin:'https://portal.test'})};if(name==='next/cache')return{revalidatePath:(path:string)=>cache.push(path)};if(name.endsWith('http-client'))return{backendOrigin:(value:string)=>new URL(value)};if(name.endsWith('event-results'))return contracts;throw Error('Unexpected '+name);}}));
  return{run:exports.runEventResultMutation,requests,cache};
 }
 const form=()=>{const f=new FormData();f.set('arenaSlug','arena');f.set('matchId','match');f.set('playerId','forged');return f;};

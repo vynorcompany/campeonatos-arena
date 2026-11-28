@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -6,7 +7,7 @@ import { readFileSync } from "node:fs";
 import * as contracts from "../src/lib/backend/contracts/tournament-events";
 function fixture(body: unknown, fail = false) {
  const exports: Record<string, Function> = {}, calls: Array<{ url: URL; init: RequestInit }> = [], effects: string[] = [];
- vm.runInNewContext(ts.transpileModule(readFileSync("src/lib/tournament/event-mutation.ts", "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, {
+ vm.runInNewContext(ts.transpileModule(readFileSync("src/lib/tournament/event-mutation.ts", "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, withBackendOrigin({
   exports, URL, AbortSignal, process: { env: { VX4_BACKEND_ORIGIN: "http://backend.test" } },
   fetch: async (url: URL, init: RequestInit) => { calls.push({url,init}); if(fail) throw Error("private backend credential"); return Response.json(body); },
   require(name: string) {
@@ -20,7 +21,7 @@ function fixture(body: unknown, fail = false) {
    if(name.endsWith('tournament-events'))return contracts;
    throw Error('Unexpected '+name);
   }
- });
+ }));
  return {exports,calls,effects};
 }
 test("event transport projects fields, forwards only management session/Origin and applies frontend cache before Next redirect", async()=>{
@@ -38,6 +39,6 @@ test("event writes never retry uncertain failures or invalidate caches for rejec
 });
 test("all eight public event bindings preserve form feedback and route to their matching backend operation",async()=>{
  const exports:Record<string,Function>={},calls:Array<{operation:string;form:FormData}>=[];
- vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/actions/tournament/events.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,require:(name:string)=>{assert.equal(name,'@/lib/tournament/event-mutation');return{runTournamentEventMutation:async(operation:string,form:FormData)=>{calls.push({operation,form});return{error:'Erro controlado',success:null};}};}});
+ vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/actions/tournament/events.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,withBackendOrigin({exports,require:(name:string)=>{assert.equal(name,'@/lib/tournament/event-mutation');return{runTournamentEventMutation:async(operation:string,form:FormData)=>{calls.push({operation,form});return{error:'Erro controlado',success:null};}};}}));
  for(const[name,operation,stateful]of [['createTournamentAction','create',true],['updateTournamentAction','update',true],['removeTournamentCategoryAction','remove-category',true],['createTournamentCategoryAction','create-category',false],['finishTournamentAction','finish',false],['reopenTournamentAction','reopen',false],['deleteTournamentAction','delete',false],['updateTournamentStatusAction','status',false]]as const){const form=new FormData();const result=await(stateful?exports[name]({error:null,success:null},form):exports[name](form));assert.equal(result.error,'Erro controlado');assert.equal(calls.at(-1)?.operation,operation);assert.equal(calls.at(-1)?.form,form);}
 });

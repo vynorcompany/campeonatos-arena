@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -19,7 +20,7 @@ test('academy writes select one authentication realm and never retry uncertain w
   const requests: Array<{ url: URL; init: RequestInit }> = []; let fail = false;
   const modules: Record<string, unknown> = { 'server-only': {}, 'next/headers': { headers: async () => new Headers({ origin: 'https://arena.example.test', authorization: 'secret' }), cookies: async () => ({ get: (name: string) => name === 'arena_player_session' ? { value: 'athlete-token' } : { value: 'must-not-forward' } }) }, '@/lib/backend/http-client': { backendOrigin }, '@/lib/backend/management-context-client': { managementCookieHeader: async () => 'padel_session=staff; padel_arena=arena' }, '@/lib/backend/contracts/academy-mutations': contracts };
   const exports: Record<string, (...args: any[]) => Promise<any>> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/backend/academy-mutations-client.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, URL, AbortSignal, encodeURIComponent, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; }, fetch: async (url: URL, init: RequestInit) => { requests.push({ url, init }); if (fail) throw Error('Uncertain timeout'); return Response.json({}); } });
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/backend/academy-mutations-client.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({ exports, URL, AbortSignal, encodeURIComponent, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; }, fetch: async (url: URL, init: RequestInit) => { requests.push({ url, init }); if (fail) throw Error('Uncertain timeout'); return Response.json({}); } }));
   const form = new FormData(); form.set('studentId', 'student'); form.set('quantity', '2'); form.set('arenaId', 'forged');
   await exports.remoteAcademyMutation('https://backend.example.test', 'add-student-credits', form);
   assert.equal(new Headers(requests[0].init.headers).get('cookie'), 'padel_session=staff; padel_arena=arena');
@@ -37,7 +38,7 @@ test('academy facade preserves success forms and refreshes only confirmed writes
   let result: Record<string, string> = {}; const paths: string[] = [];
   const modules: Record<string, unknown> = { 'server-only': {}, 'next/cache': { revalidatePath: (path: string) => paths.push(path) }, '@/lib/academy/revalidation': { refreshAcademyRoutes: () => paths.push('academy') }, '@/lib/backend/academy-mutations-client': { remoteAcademyMutation: async () => result }, '@/lib/backend/contracts/academy-mutations': contracts };
   const exports: Record<string, (...args: any[]) => Promise<any>> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/academy/mutation.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, String, process: { env: { VX4_BACKEND_ORIGIN: 'https://backend.example.test' } }, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } });
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/academy/mutation.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({ exports, String, process: { env: { VX4_BACKEND_ORIGIN: 'https://backend.example.test' } }, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } }));
   const form = new FormData(); form.set('teacherId', 'teacher');
   assert.equal(await exports.runAcademyMutation('create-student', form), undefined); assert.deepEqual(paths, ['academy']); paths.length = 0;
   assert.deepEqual(await exports.runAcademyMutation('create-teacher-plan-with-price', form), {}); assert.deepEqual(paths, ['academy', '/professores/teacher', '/financeiro/planos']); paths.length = 0;

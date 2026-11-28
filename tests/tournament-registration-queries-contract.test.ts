@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -6,7 +7,7 @@ import { readFileSync } from "node:fs";
 import * as contracts from "../src/lib/backend/contracts/tournament-registration-queries";
 import { canEditManualTournamentRegistration } from "../src/lib/tournaments/registration-deletion";
 function load(file:string,dependencies:Record<string,unknown>,extra:Record<string,unknown>={}){
- const exports:Record<string,Function>={};vm.runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,...extra,require(name:string){if(name==="server-only")return{};assert.ok(name in dependencies,name);return dependencies[name];}});return exports;
+ const exports:Record<string,Function>={};vm.runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,withBackendOrigin({exports,...extra,require(name:string){if(name==="server-only")return{};assert.ok(name in dependencies,name);return dependencies[name];}}));return exports;
 }
 const category={id:"category",name:"Individual",registrationType:"INDIVIDUAL",competition:null};
 const raw={id:"registration",categoryId:"category",leadPlayerId:null,leadName:"One",partnerName:"Two",thirdName:"Three",amountCents:7500,status:"PENDING_PAYMENT",paymentStatus:"PENDING",paymentProvider:"MANUAL",paymentReference:"",mercadoPagoPaymentId:"",paymentCheckoutUrl:"",leadPhone:"41999990001",leadCpf:"lead-cpf",leadBirthDate:new Date("2000-01-01T00:00:00Z"),partnerPhone:"41999990002",partnerCpf:"partner-cpf",partnerBirthDate:new Date("2001-01-01T00:00:00Z"),thirdPhone:"41999990003",thirdCpf:"third-cpf",thirdBirthDate:new Date("2002-01-01T00:00:00Z")};

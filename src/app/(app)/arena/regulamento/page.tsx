@@ -2,7 +2,6 @@ import { viewStyles } from "./page.utilities";
 import { RegulationDocumentForm } from "@/components/forms/regulation-document-form";
 import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth/guards";
-import { env } from "@/lib/env";
 import { getRegulationHistory } from "@/lib/regulation/data";
 
 function formatDateTime(value: Date) {
@@ -13,7 +12,7 @@ function formatDateTime(value: Date) {
 }
 
 function buildPublicRegulationUrl(slug: string) {
-  const baseUrl = env.appUrl ?? "http://localhost:3000";
+  const baseUrl = process.env.APP_URL ?? "http://localhost:3000";
   return new URL(`/regulamento/${slug}`, baseUrl).toString();
 }
 

@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
@@ -6,7 +7,7 @@ import ts from "typescript";
 import * as contracts from "../src/lib/backend/contracts/tournament-registration-actions";
 import * as permissions from "../src/lib/permissions";
 import {allowedFrontendOrigin} from "../src/lib/backend/origin-policy";
-function load(path:string,deps:Record<string,unknown>,extra:Record<string,unknown>={}){const exports:any={};vm.runInNewContext(ts.transpileModule(readFileSync(path,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,FormData,Error,...extra,require:(name:string)=>{if(name==="server-only")return{};assert.ok(name in deps,name);return deps[name];}});return exports;}
+function load(path:string,deps:Record<string,unknown>,extra:Record<string,unknown>={}){const exports:any={};vm.runInNewContext(ts.transpileModule(readFileSync(path,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,withBackendOrigin({exports,FormData,Error,...extra,require:(name:string)=>{if(name==="server-only")return{};assert.ok(name in deps,name);return deps[name];}}));return exports;}
 test("registration payload is scalar-only, operation-scoped and excludes caller authority",()=>{
  const form=new FormData();form.set('registrationId','own');form.set('bankAccountId','bank');form.set('arenaId','forged');assert.deepEqual(contracts.tournamentRegistrationPayload('receive-onsite',form),{registrationId:'own',bankAccountId:'bank'});
  form.append('registrationId','other');assert.throws(()=>contracts.tournamentRegistrationPayload('receive-onsite',form));

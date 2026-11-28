@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import { courtBookingInputSchema, courtBookingOutcomeSchema } from "../src/lib/backend/contracts/court-booking";
@@ -23,10 +24,10 @@ test("booking facade invalidates after confirmation only and hides uncertain tra
   let result: unknown = { error: null, version: "2026-11-27T12:00:00.000Z" };
   let failed = false;
   const source = readFileSync(new URL("../src/lib/calendar/booking-mutation.ts", import.meta.url), "utf8");
-  vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+  vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({
     exports, process: { env: { VX4_BACKEND_ORIGIN: "http://backend.invalid" } },
     require: (name: string) => name === "@/lib/calendar/revalidation" ? { refreshCalendarRoutes: () => { calendars++; } } : name === "@/lib/finance/revalidation" ? { refreshFinanceRoutes: () => { finances++; } } : name === "@/lib/backend/court-booking-client" ? { remoteCourtBookingMutation: async () => { calls++; if (failed) throw Error("secret provider detail"); return result; } } : {},
-  });
+  }));
   const run = exports.runCourtBookingMutation;
   await run("save", new FormData()); assert.deepEqual([calendars, finances, calls], [1, 1, 1]);
   result = { error: "Registro alterado." }; await run("save", new FormData()); assert.deepEqual([calendars, finances, calls], [1, 1, 2]);

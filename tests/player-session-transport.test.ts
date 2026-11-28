@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -24,10 +25,10 @@ test('remote session read sends only the athlete cookie and never falls back on 
       return { currentClient: null, athleteIdentity: null };
     } },
   };
-  vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+  vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({
     exports, process: { env: { VX4_BACKEND_ORIGIN: 'http://backend.internal:3000' } },
     require: (name: string) => { assert.ok(name in modules, name); return modules[name]; },
-  });
+  }));
   await exports.getPublicPlayerContext('arena-a');
   assert.equal(calls[0][1], '/api/portal/session?arena=arena-a');
   assert.equal(JSON.stringify(calls[0][3]), JSON.stringify({ cookie: 'arena_player_session=synthetic-token' }));

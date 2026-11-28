@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -6,7 +7,7 @@ import { readFileSync } from "node:fs";
 import * as contracts from "../src/lib/backend/contracts/agency-billing";
 function fixture(outcome: unknown, fail = false) {
   const requests: Array<{ url: string; init: RequestInit }> = [], cache: string[] = [], exports: Record<string, Function> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../src/lib/agency/billing-mutation.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../src/lib/agency/billing-mutation.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({
     exports, URL, FormData, Error, AbortSignal, process: { env: { VX4_BACKEND_ORIGIN: "http://backend.test" } },
     fetch: async (url: URL, init: RequestInit) => { requests.push({ url: String(url), init }); if (fail) throw Error("private provider credential"); return Response.json(outcome); },
     require(name: string) {
@@ -18,7 +19,7 @@ function fixture(outcome: unknown, fail = false) {
       if (name.endsWith("agency-billing")) return contracts;
       throw Error("Unexpected " + name);
     },
-  });
+  }));
   return { run: exports.runAgencyBillingMutation, requests, cache };
 }
 function form(values: Record<string, string>) { const result = new FormData(); for (const [key, value] of Object.entries(values)) result.set(key, value); return result; }
@@ -41,6 +42,6 @@ test("agency billing writes never retry uncertain outcomes or expose unvalidated
 test("controlled billing failures reach all form bindings as public state rather than redacted exceptions", async () => {
   const f = fixture({ error: "Este plano não pode ser alterado.", changed: false }); assert.equal((await f.run("plan", form({ id: "p", name: "Plano", monthlyPrice: "100,00" }))).error, "Este plano não pode ser alterado."); assert.equal(f.cache.length, 0);
   const exports: Record<string, Function> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../src/lib/actions/agency-subscriptions.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, require(name: string) { assert.equal(name, "@/lib/agency/billing-mutation"); return { runAgencyBillingMutation: async () => ({ error: "Somente administradores da agência podem alterar planos e assinaturas." }) }; } });
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../src/lib/actions/agency-subscriptions.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({ exports, require(name: string) { assert.equal(name, "@/lib/agency/billing-mutation"); return { runAgencyBillingMutation: async () => ({ error: "Somente administradores da agência podem alterar planos e assinaturas." }) }; } }));
   for (const name of ["saveAgencyPlanAction", "assignAgencyPlanAction", "setAgencySubscriptionStatusAction", "prepareAgencyInvoiceAction", "saveAgencyBillingGraceAction"]) assert.equal((await exports[name](new FormData())).error, "Somente administradores da agência podem alterar planos e assinaturas.");
 });

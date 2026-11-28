@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -5,7 +6,7 @@ import ts from "typescript";
 import { readFileSync } from "node:fs";
 import * as contracts from "../src/lib/backend/contracts/tournament-workspaces";
 function load(file:string,dependencies:Record<string,unknown>,extra:Record<string,unknown>={}){
- const exports:Record<string,Function>={};vm.runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,...extra,require(name:string){if(name==="server-only")return{};assert.ok(name in dependencies,name);return dependencies[name];}});return exports;
+ const exports:Record<string,Function>={};vm.runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,withBackendOrigin({exports,...extra,require(name:string){if(name==="server-only")return{};assert.ok(name in dependencies,name);return dependencies[name];}}));return exports;
 }
 const raw={id:"event",name:"Event",description:"Literal <script>text</script>",rules:"Regulamento",onlinePaymentEnabled:false,publicSlug:"event",registrationPhase:"REGISTRATIONS",creationMode:"PUBLIC",createdAt:new Date("2035-01-01T02:00:00Z"),updatedAt:new Date("2035-01-02T03:00:00Z"),firstBonusLimit:2,firstBonusUntil:new Date("2035-01-02T12:00:00Z"),arena:{slug:"own"},categories:[{id:"category",name:"Trio",registrationType:"PAIR",_count:{registrations:7},competition:{format:"TRIO",status:"FINISHED",_count:{pairs:3}}}]};
 const wire={view:"overview",tournament:{...raw,createdAt:raw.createdAt.toISOString(),updatedAt:raw.updatedAt.toISOString(),firstBonusUntil:raw.firstBonusUntil.toISOString(),publicRegistrations:[{id:"registration",leadName:"Atleta",partnerName:"",createdAt:"2035-01-01T12:00:00.000Z"}]}};

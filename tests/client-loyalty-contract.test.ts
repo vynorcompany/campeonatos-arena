@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -14,7 +15,7 @@ test('loyalty reads send only a client target with the management session and re
     '@/lib/backend/http-client': { readBackendContract: async (...args: any[]) => { request = args; return {}; } },
   };
   const exports: Record<string, (...args: any[]) => Promise<any>> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/clients/loyalty.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, encodeURIComponent, process: { env: { VX4_BACKEND_ORIGIN: 'https://backend.example.test' } }, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } });
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/clients/loyalty.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({ exports, encodeURIComponent, process: { env: { VX4_BACKEND_ORIGIN: 'https://backend.example.test' } }, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } }));
   await exports.getClientLoyalty('player-id');
   assert.equal(request[1], '/api/management/clients/loyalty?playerId=player-id');
   assert.equal(request[3].cookie, 'padel_session=staff');

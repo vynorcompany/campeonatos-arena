@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -6,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { tournamentWorkspaceQuerySchema, tournamentCategoriesSchema, tournamentGamesSchema } from "../src/lib/backend/contracts/tournament-workspaces";
 function load(file:string,dependencies:Record<string,unknown>,extra:Record<string,unknown>={}) {
  const exports:Record<string,Function>={};
- vm.runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,...extra,require(name:string){if(name==="server-only")return{};assert.ok(name in dependencies,name);return dependencies[name];}});
+ vm.runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,withBackendOrigin({exports,...extra,require(name:string){if(name==="server-only")return{};assert.ok(name in dependencies,name);return dependencies[name];}}));
  return exports;
 }
 test("internal event contracts reject forged authority, duplicate-shaped filters and private fields",()=>{

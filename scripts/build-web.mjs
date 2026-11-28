@@ -8,5 +8,6 @@ if(process.env.GITHUB_ACTIONS==='true') {
 } else {
  execFileSync(process.execPath,['node_modules/prisma/build/index.js','generate'],{stdio:'inherit'});
 }
-execFileSync(process.execPath,['node_modules/next/dist/bin/next','build'],{stdio:'inherit'});
+const webEnvironment=process.env.GITHUB_ACTIONS==='true'?ciRuntimeEnvironments(process.env).frontend:process.env;
+execFileSync(process.execPath,['node_modules/next/dist/bin/next','build'],{stdio:'inherit',env:webEnvironment});
 execFileSync(process.execPath,['scripts/prepare-standalone.mjs'],{stdio:'inherit'});

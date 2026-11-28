@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -16,10 +17,10 @@ test('notification mutations forward only their own session and origin, rejectin
     '@/lib/backend/contracts/notifications': contracts,
   };
   const exports: Record<string, (...args: any[]) => Promise<any>> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/backend/notifications-client.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/backend/notifications-client.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({
     exports, URL, AbortSignal, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; },
     fetch: async (url: URL, init: RequestInit) => { requests.push({ url, init }); return Response.json({ error: null }); },
-  });
+  }));
   await exports.remotePortalNotificationRead('https://backend.example.test', 'arena-a', [{ id: 'note', source: 'PLAYER' }]);
   assert.equal(requests[0].url.href, 'https://backend.example.test/api/portal/notifications/read');
   const portalHeaders = new Headers(requests[0].init.headers);
@@ -44,9 +45,9 @@ test('portal read facade refreshes the existing pages only after a successful ba
     '@/lib/backend/notifications-client': { remotePortalNotificationRead: async () => ({ error }) },
   };
   const exports: Record<string, (...args: any[]) => Promise<any>> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/actions/public-player-notifications.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/actions/public-player-notifications.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({
     exports, process: { env: { VX4_BACKEND_ORIGIN: 'https://backend.example.test' } }, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; },
-  });
+  }));
   await exports.markAllPublicPlayerNotificationsReadAction('arena-a', []);
   assert.deepEqual(paths, ['/classificacao/arena-a', '/home']);
   error = 'Falha ao gravar'; paths.length = 0;

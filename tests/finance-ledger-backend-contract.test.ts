@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -17,7 +18,7 @@ function fixture() {
   };
   const modules: Record<string, unknown> = { 'server-only': {}, '@/lib/backend/contracts/finance-ledger': contracts, '@/lib/finance/default-ledger-filters': { defaultLedgerFilters }, '@/lib/arena-database': { arenaDatabase: (arenaId: string) => { assert.equal(arenaId, 'session-arena'); return db; } }, '@/lib/finance/accounts': { getAccountsLedgerPage: async (...args: any[]) => { ledgers.push(args); return { total: 0, activeCount: 0, totalCents: 0, entries: [], page: 1, pageSize: 50 }; } } };
   const exports: Record<string, (...args: any[]) => Promise<any>> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/backend/services/finance-ledger.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, Set, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } });
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/backend/services/finance-ledger.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({ exports, Set, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } }));
   return { load: (type: string, query: unknown) => exports.resolveFinanceLedgerPage('session-arena', type, query), queries, ledgers };
 }
 test('finance ledger preserves scoped options, per-teacher prices, defaults and legacy OPEN normalization', async () => {
@@ -38,7 +39,7 @@ test('frontend finance loader forwards only ledger filters and the management se
   let request: any[] = [];
   const modules: Record<string, unknown> = { 'server-only': {}, '@/lib/backend/contracts/finance-ledger': contracts, '@/lib/backend/management-context-client': { managementCookieHeader: async () => 'padel_session=staff' }, '@/lib/backend/http-client': { readBackendContract: async (...args: any[]) => { request = args; return {}; } } };
   const exports: Record<string, (...args: any[]) => Promise<any>> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/finance/ledger-page.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, URLSearchParams, process: { env: { VX4_BACKEND_ORIGIN: 'https://backend.example.test' } }, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } });
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/finance/ledger-page.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({ exports, URLSearchParams, process: { env: { VX4_BACKEND_ORIGIN: 'https://backend.example.test' } }, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } }));
   await exports.getFinanceLedgerPage('do-not-forward', 'EXPENSE', { status: 'OPEN', pageSize: '20', arenaId: 'other', utm_source: 'test' });
   const url = new URL(request[1], request[0]); assert.equal(url.pathname, '/api/management/finance/ledger/payable');
   assert.equal(url.searchParams.get('status'), 'OPEN'); assert.equal(url.searchParams.has('arenaId'), false); assert.equal(url.searchParams.has('utm_source'), false); assert.equal(request[3].cookie, 'padel_session=staff');

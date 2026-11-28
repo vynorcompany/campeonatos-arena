@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -6,7 +7,7 @@ import { readFileSync } from "node:fs";
 import * as contracts from "../src/lib/backend/contracts/management-utilities";
 function load(path: string, dependencies: Record<string, unknown>, globals: Record<string, unknown> = {}) {
   const exports: Record<string, Function> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(path, import.meta.url), "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, { exports, Date, ...globals, require(name: string) { if (name === "server-only") return {}; if (name in dependencies) return dependencies[name]; throw Error("Unexpected dependency " + name); } });
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(path, import.meta.url), "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, withBackendOrigin({ exports, Date, ...globals, require(name: string) { if (name === "server-only") return {}; if (name in dependencies) return dependencies[name]; throw Error("Unexpected dependency " + name); } }));
   return exports;
 }
 function core(arenaId: string | null = "own") {

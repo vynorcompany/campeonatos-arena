@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -14,10 +15,10 @@ test('client mutation transport preserves repeated selection and files without f
     '@/lib/backend/http-client': { backendOrigin }, '@/lib/backend/management-context-client': { managementCookieHeader: async () => 'padel_session=staff' }, '@/lib/backend/contracts/client-mutations': contracts,
   };
   const exports: Record<string, (...args: any[]) => Promise<any>> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/backend/client-mutations-client.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/backend/client-mutations-client.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({
     exports, Buffer, File, URL, AbortSignal, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; },
     fetch: async (url: URL, init: RequestInit) => { requests.push({ url, init }); return Response.json({ error: null }); },
-  });
+  }));
   const selection = new FormData(); selection.append('playerId', 'a'); selection.append('playerId', 'b'); selection.set('arenaId', 'forged'); selection.set('systemRole', 'SUPER_ADMIN');
   await exports.remoteClientMutation('https://backend.example.test', 'archive-many', selection);
   const first = requests[0];
@@ -48,7 +49,7 @@ test('client mutation facade refreshes existing routes only after a confirmed su
     '@/lib/tournament/revalidation': { refreshTournamentRoutes: () => paths.push('tournament-routes') },
   };
   const exports: Record<string, (...args: any[]) => Promise<any>> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/clients/mutation.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, FormData, process: { env: { VX4_BACKEND_ORIGIN: 'https://backend.example.test' } }, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } });
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/clients/mutation.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({ exports, FormData, process: { env: { VX4_BACKEND_ORIGIN: 'https://backend.example.test' } }, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } }));
   await exports.runClientMutation('balance'); assert.deepEqual(paths, ['/jogadores', '/agenda', '/aulas']);
   paths.length = 0; await exports.runClientMutation('create'); assert.deepEqual(paths, ['tournament-routes', '/aulas', '/financeiro']);
   paths.length = 0; fail = true; await exports.runClientMutation('update'); assert.deepEqual(paths, []);

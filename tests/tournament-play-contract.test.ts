@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
@@ -6,7 +7,7 @@ import ts from "typescript";
 import * as contracts from "../src/lib/backend/contracts/tournament-play";
 import * as permissions from "../src/lib/permissions";
 import {allowedFrontendOrigin} from "../src/lib/backend/origin-policy";
-function load(path:string,deps:Record<string,unknown>,extra:Record<string,unknown>={}){const exports:any={};vm.runInNewContext(ts.transpileModule(readFileSync(path,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,FormData,Error,...extra,require:(name:string)=>{if(name==="server-only")return{};assert.ok(name in deps,name);return deps[name];}});return exports;}
+function load(path:string,deps:Record<string,unknown>,extra:Record<string,unknown>={}){const exports:any={};vm.runInNewContext(ts.transpileModule(readFileSync(path,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,withBackendOrigin({exports,FormData,Error,...extra,require:(name:string)=>{if(name==="server-only")return{};assert.ok(name in deps,name);return deps[name];}}));return exports;}
 test("play payload retains repeated athletes and rejects duplicate scalars and caller authority",()=>{
  const form=new FormData();form.set("tournamentId","own");form.append("playerIds","one");form.append("playerIds","two");form.set("arenaId","forged");
  assert.deepEqual(contracts.tournamentPlayPayload("entries",form),{tournamentId:["own"],playerIds:["one","two"]});
@@ -39,7 +40,7 @@ test("executor dispatches every operation, preserves repeated ids and cache effe
  for(const [operation,name] of Object.entries(names)){const fields=operation==='entries'?{tournamentId:['own'],playerIds:['one','two']}:{};const outcome=await service.executeTournamentPlayMutation(operation,fields);assert.equal(calls.at(-1).name,name);assert.equal(outcome.refresh,true);assert.deepEqual(outcome.paths,operation==='match-tv'?['/proximos-jogos/tv']:[]);if(operation==='entries')assert.deepEqual(calls.at(-1).fields,[['tournamentId','own'],['playerIds','one'],['playerIds','two']]);}
  failure=new Error('Jogo não encontrado.');assert.equal((await service.executeTournamentPlayMutation('match-court',{})).state.error,'Jogo não encontrado.');
  failure=new Error('private database password');await assert.rejects(service.executeTournamentPlayMutation('match-court',{}),/private database password/);assert.doesNotMatch(service.tournamentPlayError(failure),/private/);
- const facade=readFileSync('src/lib/tournament/play-mutation.ts','utf8');assert.match(facade,/catch\{return\{error:uncertain/);assert.doesNotMatch(facade,/while|retry|setTimeout\(/);
+ const facade=readFileSync('src/lib/tournament/play-mutation.ts','utf8');assert.match(facade,/catch\s*\{\s*return\s*\{\s*error:\s*uncertain/);assert.doesNotMatch(facade,/while|retry|setTimeout\(/);
  for(const file of ['draw','matches'])assert.doesNotMatch(readFileSync(`src/lib/actions/tournament/${file}.ts`,'utf8'),/prisma|backend\/services|lib\/services|lib\/auth/);
 });
 test("knockout participants must belong to the same tournament before any score reset",async()=>{

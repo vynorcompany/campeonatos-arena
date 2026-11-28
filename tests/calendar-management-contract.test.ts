@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import { calendarManagementInputSchema, calendarManagementOutcomeSchema } from "../src/lib/backend/contracts/calendar-management";
@@ -25,10 +26,10 @@ test("calendar frontend refreshes only confirmed writes and keeps quick-client r
   let refreshes = 0;
   let result: unknown = { error: null };
   let failed = false;
-  vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+  vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({
     exports, process: { env: { VX4_BACKEND_ORIGIN: "http://backend.invalid" } },
     require: (name: string) => name === "@/lib/calendar/revalidation" ? { refreshCalendarRoutes: () => { refreshes++; } } : name === "@/lib/backend/calendar-management-client" ? { remoteCalendarManagementMutation: async () => { if (failed) throw Error("private transport error"); return result; } } : {},
-  });
+  }));
   const run = exports.runCalendarManagementMutation;
   assert.equal(await run("event-create", new FormData()), undefined);
   assert.equal(refreshes, 1);

@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { financialMutationInputSchema, financialMutationOutcomeSchema, financialChargeOutcomeSchema } from '../src/lib/backend/contracts/financial-mutations';
@@ -42,7 +43,7 @@ test('financial transport sends only management cookies and never retries uncert
   const requests: Array<{ url: URL; init: RequestInit }> = []; let uncertain = false;
   const modules: Record<string, unknown> = { 'server-only': {}, 'next/headers': { headers: async () => new Headers({ origin: 'https://arena.example.test', authorization: 'secret' }) }, '@/lib/backend/http-client': { backendOrigin }, '@/lib/backend/management-context-client': { managementCookieHeader: async () => 'padel_session=staff; padel_arena=arena' }, '@/lib/backend/contracts/financial-mutations': contracts };
   const exports: Record<string, (...args: any[]) => Promise<any>> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/backend/financial-mutations-client.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, URL, AbortSignal, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; }, fetch: async (url: URL, init: RequestInit) => { requests.push({ url, init }); if (uncertain) throw new Error('Uncertain timeout'); return Response.json({}); } });
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/backend/financial-mutations-client.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({ exports, URL, AbortSignal, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; }, fetch: async (url: URL, init: RequestInit) => { requests.push({ url, init }); if (uncertain) throw new Error('Uncertain timeout'); return Response.json({}); } }));
   const form = new FormData(); form.append('entryIds', 'a'); form.append('entryIds', 'b'); form.set('arenaId', 'forged'); form.set('actorId', 'forged');
   await exports.remoteFinancialMutation('https://backend.example.test', 'delete-bulk', form);
   assert.deepEqual(JSON.parse(requests[0].init.body as string).fields, { entryIds: ['a', 'b'] });
@@ -57,7 +58,7 @@ test('financial facade refreshes only confirmed writes and preserves the origina
   let refreshes = 0; let result: Record<string, string> = {};
   const modules: Record<string, unknown> = { 'server-only': {}, '@/lib/backend/financial-mutations-client': { remoteFinancialMutation: async () => result }, 'next/cache': { revalidatePath: () => refreshes++ }, '@/lib/finance/revalidation': { refreshFinanceRoutes: () => refreshes++, refreshFinancialSettings: () => refreshes++ } };
   const exports: Record<string, (...args: any[]) => Promise<any>> = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/finance/mutation.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, Object, process: { env: { VX4_BACKEND_ORIGIN: 'https://backend.example.test' } }, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } });
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/finance/mutation.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({ exports, Object, process: { env: { VX4_BACKEND_ORIGIN: 'https://backend.example.test' } }, require: (name: string) => { assert.ok(name in modules, name); return modules[name]; } }));
   assert.equal(await exports.runFinancialMutation('create', new FormData()), undefined); assert.equal(refreshes, 1);
   result = { error: 'Versão alterada.' }; await exports.runFinancialMutation('update', new FormData()); assert.equal(refreshes, 1);
   result = { notice: 'Emissão pendente.' }; await exports.runFinancialMutation('recurrence', new FormData()); assert.equal(refreshes, 2);

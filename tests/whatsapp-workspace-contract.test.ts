@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -8,7 +9,7 @@ import { normalizeWhatsAppAccountJid } from "../src/lib/whatsapp-account";
 import { readWhatsAppReactions } from "../src/lib/whatsapp-message-data";
 function load(file: string, dependencies: Record<string, unknown>, extra = {}) {
  const exports: Record<string, Function> = {};
- vm.runInNewContext(ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, { exports, ...extra, require(name: string) { if(name === "server-only") return {}; assert.ok(name in dependencies, name); return dependencies[name]; } });
+ vm.runInNewContext(ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, withBackendOrigin({ exports, ...extra, require(name: string) { if(name === "server-only") return {}; assert.ok(name in dependencies, name); return dependencies[name]; } }));
  return exports;
 }
 test("WhatsApp workspace rejects authority and oversized/duplicate-shaped query values", () => {

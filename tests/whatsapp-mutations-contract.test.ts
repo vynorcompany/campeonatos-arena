@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -9,7 +10,7 @@ import { RequestBodyTooLargeError } from "../src/lib/http/json-body";
 import { whatsAppSendFailureMessage } from "../src/lib/whatsapp-send-feedback";
 function load(file:string,deps:Record<string,unknown>,globals={}) {
  const exports:Record<string,Function>={};
- vm.runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,FormData,Error,...globals,require:(name:string)=>{if(name==='server-only')return{};assert.ok(name in deps,name);return deps[name];}});
+ vm.runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,withBackendOrigin({exports,FormData,Error,...globals,require:(name:string)=>{if(name==='server-only')return{};assert.ok(name in deps,name);return deps[name];}}));
  return exports;
 }
 test("WhatsApp multipart preserves bytes/filename/MIME and enforces streaming and declared limits before parse",async()=>{

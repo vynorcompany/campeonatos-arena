@@ -1,3 +1,4 @@
+import {withBackendOrigin} from './helpers/backend-origin';
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -12,7 +13,7 @@ import * as cashDay from "../src/lib/finance/cash-day";
 import * as reviewStatus from "../src/lib/payments/review-status";
 import * as checkoutStatus from "../src/lib/payments/checkout-status";
 import * as hold from "../src/lib/calendar/online-booking-hold";
-function load(file:string,dependencies:Record<string,unknown>,extra:Record<string,unknown>={}){const exports:Record<string,Function>={};vm.runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,...extra,require(name:string){if(name==="server-only")return{};assert.ok(name in dependencies,name);return dependencies[name];}});return exports;}
+function load(file:string,dependencies:Record<string,unknown>,extra:Record<string,unknown>={}){const exports:Record<string,Function>={};vm.runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,withBackendOrigin({exports,...extra,require(name:string){if(name==="server-only")return{};assert.ok(name in dependencies,name);return dependencies[name];}}));return exports;}
 const at=new Date("2035-01-15T12:00:00Z");
 function harness(){
  const calls:any[]=[];let allowed=true,settle=true,manage=false;
