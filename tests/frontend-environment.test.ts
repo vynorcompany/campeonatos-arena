@@ -4,6 +4,14 @@ import test from 'node:test';
 import {frontendEnvironment,frontendApplicationKeys} from '../scripts/lib/frontend-environment.mjs';
 // @ts-expect-error Shared source audit.
 import {auditFrontendImports} from '../scripts/lib/frontend-import-boundary.mjs';
+import {portalPwaEnabled} from '../src/lib/portal/pwa-policy';
+
+test('frontend preserves the explicit portal installation setting without enabling it by default',()=>{
+ const source={VX4_BACKEND_ORIGIN:'https://backend.example.test'};
+ assert.equal(portalPwaEnabled(frontendEnvironment(source)),false);
+ assert.equal(portalPwaEnabled(frontendEnvironment({...source,PORTAL_PWA_ENABLED:'true'})),true);
+ assert.equal(portalPwaEnabled(frontendEnvironment({...source,PORTAL_PWA_ENABLED:'false'})),false);
+});
 
 test('frontend environment includes its declared configuration and OS certificate support, never database/provider credentials',()=>{
  const environment=frontendEnvironment({VX4_BACKEND_ORIGIN:'https://backend.example.test',APP_URL:'https://frontend.example.test',PORT:'3011',HOSTNAME:'127.0.0.1',PATH:'/bin',SSL_CERT_FILE:'/etc/ssl/certs/ca-certificates.crt',SESSION_COOKIE_NAME:'session',ARENA_COOKIE_NAME:'arena',DATABASE_URL:'private-database',AUTH_DATABASE_URL:'private-auth',APP_DATABASE_URL:'private-runtime',RESEND_API_KEY:'private-mail',CRON_SECRET:'private-jobs',EVOLUTION_API_KEY:'private-whatsapp',R2_SECRET_ACCESS_KEY:'private-uploads',UNKNOWN_FUTURE_CREDENTIAL:'private-future',NODE_OPTIONS:'--require private-code'});

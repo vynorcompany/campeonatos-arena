@@ -1,4 +1,4 @@
-export const frontendApplicationKeys=['APP_URL','ARENA_COOKIE_NAME','NODE_ENV','RAILWAY_GIT_COMMIT_SHA','SESSION_COOKIE_NAME','VX4_BACKEND_ORIGIN'];
+export const frontendApplicationKeys=['APP_URL','ARENA_COOKIE_NAME','NODE_ENV','PORTAL_PWA_ENABLED','RAILWAY_GIT_COMMIT_SHA','SESSION_COOKIE_NAME','VX4_BACKEND_ORIGIN'];
 const processKeys=['PATH','HOME','TMPDIR','TMP','TEMP','LANG','LC_ALL','TZ','SYSTEMROOT','SSL_CERT_FILE','SSL_CERT_DIR','NODE_EXTRA_CA_CERTS','CI','GITHUB_ACTIONS','NEXT_TELEMETRY_DISABLED'];
 
 /** Explicit allowlist: adding a backend credential can never implicitly expose it to the frontend. */
