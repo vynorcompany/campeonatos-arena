@@ -1,5 +1,6 @@
 import { recoveryReadCommand, recoveryFailureDiagnostic } from "./read-command.mjs";
 import { captureApplication } from "./application-snapshot.mjs";
+import { splitRecoveryApplications } from "./split-drill.mjs";
 import { S3Client, ListObjectsV2Command, GetObjectCommand } from '@aws-sdk/client-s3';
 import { spawn, execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
@@ -62,7 +63,13 @@ export async function runRecovery(config){
    stage=snapshot.kind==='application'?'application':'snapshot';
    if(snapshot.kind==='application'){
     const captured=await captureApplication({config,snapshot,temporary,root,key,railway,command,consumeProcess});
-    manifest.application=captured.application;manifest.snapshots.push(captured.snapshot);continue;
+    if(snapshot.serviceRole){
+     if(!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(snapshot.name))throw new Error('Invalid application snapshot name.');
+     manifest.applications ||= {};
+     if(Object.hasOwn(manifest.applications,snapshot.name))throw new Error('Duplicate application snapshot name.');
+     manifest.applications[snapshot.name]=captured.application;
+    }else manifest.application=captured.application;
+    manifest.snapshots.push(captured.snapshot);continue;
    }
    const alias='arena-recovery',configFile=join(temporary,'ssh-config');
    const sshConfig=railway(config,['ssh','config','--dry-run','-p',config.projectId,'-e',config.environmentId,'-s',snapshot.serviceId,'--alias',alias,'-i',config.identityFile]);
@@ -88,6 +95,7 @@ export async function runRecovery(config){
    manifest.snapshots.push({name:service.name,kind:'configuration',file:'objects/'+name,...result});
   }
   stage='manifest';
+  if(manifest.applications)splitRecoveryApplications(manifest);
   manifest.completedAt=new Date().toISOString();
   const manifestFile=join(root,`manifest-${manifest.completedAt.replaceAll(':','-')}.enc`);
   await encryptStream(Readable.from([Buffer.from(JSON.stringify(manifest))]),manifestFile,key,{immutable:config.immutable});

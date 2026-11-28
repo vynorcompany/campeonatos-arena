@@ -25,3 +25,13 @@ The encryption key must also exist outside the server and its backup filesystem.
 ## Transient read failures and diagnostics
 
 Read-only Railway metadata and SSH status reads retry at most once for transport timeouts or interrupted connections. Authentication and host-key failures are not retried. Restores, payments and stream snapshots are not automatically replayed. A failed copy keeps the previous successful manifest intact and records only a closed stage/error code in the private failure receipt; provider output, keys and command arguments are never copied into that receipt. A failed run continues to be reported as failed; a later successful run produces a separate verified status.
+
+## Split frontend and backend artifacts
+
+For independent service images, configure two `application` snapshots. Set `serviceRole` to `frontend` or `backend`, give each snapshot a distinct name, and use the corresponding service ID. Both artifacts must report the same complete Git revision. A partial pair or a mixed revision fails before replacing the last successful backup manifest. Older unified snapshots remain supported.
+
+Each archive contains that service's completed `.service-build` artifact, descriptor, startup scripts and package manifest. Source checkouts, environment files, caches and uploaded files are excluded. Keep uploads in their own `files` snapshot named `uploads`, and retain the primary PostgreSQL snapshot named `application-database`, Redis and encrypted configuration snapshots.
+
+The full drill restores both artifacts on an internal Docker network. Only the backend receives fresh database credentials and the uploads mount. The frontend receives the backend's isolated network address and a newly generated signing identity; the backend receives its public verification key. Provider credentials are not imported, and backend workers stay disabled. The drill checks authenticated pages and submits a native Server Action form that must create exactly one synthetic client in the restored database. Neither the original database nor retained encrypted snapshots are modified.
+
+Build production service images with `Dockerfile.frontend` and `Dockerfile.backend`. They use separate build and runtime stages; the frontend runtime stage contains only its public standalone artifact and explicit startup modules. The frontend build requires `VX4_BACKEND_ORIGIN`; runtime requires the backend origin and its own audit signing identity. Live database credentials are not required by either image build.

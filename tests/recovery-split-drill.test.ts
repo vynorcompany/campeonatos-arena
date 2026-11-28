@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+// @ts-expect-error Operator module.
+import{splitRecoveryApplications,splitNativeRoot,splitRecoveryEnvironments}from'../services/recovery/split-drill.mjs';
+function fixture(){const applications:any={},snapshots:any[]=[];for(const role of ['frontend','backend']){const application={serviceRole:role,project:'.service-build/'+role+'-fixture',buildId:'build-'+role,revision:'a'.repeat(40)};applications[role]=application;snapshots.push({kind:'application',name:role,serviceRole:role,application});}return{applications,snapshots};}
+test('split restore requires both matching artifacts and rejects mixed revisions or escaped paths',()=>{
+ const manifest=fixture(),pair=splitRecoveryApplications(manifest);assert.equal(pair.frontend.serviceRole,'frontend');assert.equal(splitNativeRoot(pair.backend),'.service-build/backend-fixture/.next/standalone/.service-build/backend-fixture');assert.equal(splitRecoveryApplications({}),null);
+ for(const change of [(m:any)=>delete m.applications.backend,(m:any)=>m.applications.backend.revision='b'.repeat(40),(m:any)=>m.applications.backend.project='../outside',(m:any)=>m.snapshots.pop(),(m:any)=>m.snapshots[1].application={...m.snapshots[1].application,buildId:'wrong'}]){const copy=structuredClone(fixture());change(copy);assert.throws(()=>splitRecoveryApplications(copy));}
+});
+test('split restore isolates frontend credentials and disables backend workers without importing provider secrets',()=>{
+ const env=splitRecoveryEnvironments('postgresql://arena_runtime:fixture@restore-db:5432/arena_full_drill','http://127.0.0.1:8080',{privateKey:'synthetic-private',publicKey:'synthetic-public'});assert.equal(env.frontend.VX4_BACKEND_ORIGIN,'http://restore-backend:8080');assert.equal('APP_DATABASE_URL'in env.frontend,false);assert.equal('VX4_FRONTEND_AUDIT_PRIVATE_KEY'in env.backend,false);assert.equal(env.backend.PLAN_PRICE_WORKER_ENABLED,'false');assert.equal(env.backend.LESSON_CREDIT_WORKER_ENABLED,'false');assert.equal(env.backend.PORTAL_CHECKOUT_EXPIRY_WORKER_ENABLED,'false');assert.throws(()=>splitRecoveryEnvironments('postgresql://postgres:fixture@production/railway','http://127.0.0.1:8080',{}));
+});
