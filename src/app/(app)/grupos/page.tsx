@@ -5,14 +5,14 @@ import { GroupEditor } from "@/components/group-editor";
 import { SectionCard } from "@/components/section-card";
 import { generateGroupsAction } from "@/lib/actions/tournament";
 import { requireModuleView } from "@/lib/auth/guards";
-import { getArenaDashboard } from "@/lib/services/tournament";
+import { getTournamentGroupsWorkspace } from "@/lib/tournament/preparation-workspace";
 
 function formatScore(homeScore: number | null, awayScore: number | null) {
   return homeScore !== null && awayScore !== null ? `${homeScore} x ${awayScore}` : "Pendente";
 }
 
-type GroupPair = NonNullable<Awaited<ReturnType<typeof getArenaDashboard>>["activeTournament"]>["groups"][number]["pairs"][number];
-type GroupMatch = NonNullable<Awaited<ReturnType<typeof getArenaDashboard>>["activeTournament"]>["matches"][number];
+type GroupPair = NonNullable<Awaited<ReturnType<typeof getTournamentGroupsWorkspace>>["activeTournament"]>["groups"][number]["pairs"][number];
+type GroupMatch = NonNullable<Awaited<ReturnType<typeof getTournamentGroupsWorkspace>>["activeTournament"]>["matches"][number];
 
 function getGroupStandings(pairs: GroupPair[], matches: GroupMatch[]) {
   const standings = new Map(
@@ -85,8 +85,8 @@ type GroupsPageProps = {
 
 export default async function GroupsPage(props: GroupsPageProps) {
   const searchParams = await props.searchParams;
-  const auth = await requireModuleView("groups");
-  const { activeTournament, activeTournaments } = await getArenaDashboard(auth.arenaId, searchParams?.tournamentId);
+  await requireModuleView("groups");
+  const { activeTournament, activeTournaments } = await getTournamentGroupsWorkspace(searchParams?.tournamentId);
   const isRoundRobinOnly = activeTournament?.groupCount === 1;
 
   const groups =
@@ -204,13 +204,13 @@ export default async function GroupsPage(props: GroupsPageProps) {
                     const balance = item.gamesFor - item.gamesAgainst;
                     return (
                       <tr key={item.pairId}>
-                        <td>#{index + 1}</td>
-                        <td>{item.pairName}</td>
-                        <td>{item.groupName}</td>
-                        <td>{item.wins}</td>
-                        <td>{item.gamesFor}</td>
-                        <td>{item.gamesAgainst}</td>
-                        <td>{balance}</td>
+                        <td data-label="Posição">#{index + 1}</td>
+                        <td data-label="Dupla">{item.pairName}</td>
+                        <td data-label="Grupo">{item.groupName}</td>
+                        <td data-label="Vitórias">{item.wins}</td>
+                        <td data-label="Games pró">{item.gamesFor}</td>
+                        <td data-label="Games contra">{item.gamesAgainst}</td>
+                        <td data-label="Saldo">{balance}</td>
                       </tr>
                     );
                   })}</>

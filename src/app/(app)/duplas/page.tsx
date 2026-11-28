@@ -9,7 +9,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { SectionCard } from "@/components/section-card";
 import { deleteTournamentPairAction, updateTournamentPairAction, updateTournamentPairPointsAction } from "@/lib/actions/tournament";
 import { requireModuleView } from "@/lib/auth/guards";
-import { getArenaDashboard } from "@/lib/services/tournament";
+import { getTournamentPairsWorkspace } from "@/lib/tournament/preparation-workspace";
 
 type PairsPageProps = {
   searchParams?: Promise<{
@@ -19,8 +19,8 @@ type PairsPageProps = {
 
 export default async function PairsPage(props: PairsPageProps) {
   const searchParams = await props.searchParams;
-  const auth = await requireModuleView("pairs");
-  const { activeTournament, activeTournaments } = await getArenaDashboard(auth.arenaId, searchParams?.tournamentId);
+  await requireModuleView("pairs");
+  const { activeTournament, activeTournaments } = await getTournamentPairsWorkspace(searchParams?.tournamentId);
   const pairedPlayerIds = new Set(
     activeTournament?.pairs.flatMap((pair) => pair.players.map((player) => player.playerId)) ?? []
   );
@@ -68,7 +68,7 @@ export default async function PairsPage(props: PairsPageProps) {
               </Link>
             </div>
 
-            {!activeTournament.entries.length && activeTournament.publicRegistrations.length ? (
+            {!activeTournament.entries.length && activeTournament.publicRegistrationCount ? (
               <div className={viewStyles.form_hint_box}>
                 <strong>Fluxo por inscrição pública detectado</strong>
                 <p className={viewStyles.muted}>
