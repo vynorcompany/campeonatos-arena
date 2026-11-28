@@ -1,4 +1,5 @@
 import {assertTournamentPreparationSmoke} from "./lib/backend-tournament-preparation-smoke.mjs";
+import {assertPrivateSurfacesSmoke} from './lib/backend-private-surfaces-smoke.mjs';
 import {assertPaymentReviewSmoke} from "./lib/backend-payment-review-smoke.mjs";
 import {assertCategoryActionsSmoke} from "./lib/backend-category-actions-smoke.mjs";
 import {assertRankingActionsSmoke} from "./lib/backend-ranking-actions-smoke.mjs";
@@ -466,6 +467,7 @@ try {
   await assertTournamentPlaySmoke(fixtureDb, origin);
   await assertRegistrationActionsSmoke(fixtureDb, origin);
   await assertTournamentPreparationSmoke(fixtureDb, origin);
+  await assertPrivateSurfacesSmoke(fixtureDb, origin, 'http://127.0.0.1:3014', environment.RAILWAY_VOLUME_MOUNT_PATH);
   await assertPaymentReviewSmoke(fixtureDb, origin);
   await assertRankingActionsSmoke(fixtureDb, origin);
   await assertCategoryActionsSmoke(fixtureDb, origin);

@@ -11,6 +11,9 @@ export function prepareBackendBuild(root) {
   // traverse the generated code directory after the root launcher drops UID.
   chmodSync(target, 0o755);
   cpSync(join(root, 'src/app/api'), join(target, 'src/app/api'), { recursive: true });
+  if (existsSync(join(root, 'src/lib/backend/instrumentation.ts'))) {
+    writeFileSync(join(target, 'src/instrumentation.ts'), 'export { register } from "@/lib/backend/instrumentation";\n');
+  }
   // Compatibility URLs are gateways in the web service, but dispatch locally
   // in the API artifact even when a frontend/backend origin is configured.
   for (const area of ['availability', 'version']) {

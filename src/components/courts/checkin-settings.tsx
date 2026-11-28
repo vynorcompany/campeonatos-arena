@@ -1,13 +1,12 @@
 import { LessonCheckinPolicyForm } from "@/components/courts/lesson-checkin-policy-form";
 import QRCode from "qrcode";
-import { env } from "@/lib/env";
 import { SafeActionForm } from "@/components/forms/safe-action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { configureCourtCheckinAction } from "@/lib/actions/checkin";
 import { operationalWorkspace as ui } from "@/components/ui/operational-workspace";
 
 export async function CheckinSettings({ arenaSlug, enabled, token, mode = "SELF", blockOverdueLessons = false }: { arenaSlug: string; enabled: boolean; token: string | null; mode?: string; blockOverdueLessons?: boolean }) {
-  const url = enabled && token ? new URL(`/checkin/${encodeURIComponent(arenaSlug)}?token=${encodeURIComponent(token)}`, env.appUrl).toString() : null;
+  const url = enabled && token ? new URL(`/checkin/${encodeURIComponent(arenaSlug)}?token=${encodeURIComponent(token)}`, process.env.APP_URL).toString() : null;
   const qr = url ? await QRCode.toDataURL(url, { width: 320, margin: 3, errorCorrectionLevel: "M" }) : null;
   return <section id="checkin" className="tw:grid tw:min-w-0 tw:gap-4">
     <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:border-b tw:border-[var(--line)] tw:pb-3">

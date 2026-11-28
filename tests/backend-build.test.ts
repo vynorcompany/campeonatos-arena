@@ -18,10 +18,13 @@ test('independent backend includes API handlers without copying frontend pages o
   writeFileSync(join(root, 'src/app/api/agenda/availability/route.ts'), 'frontend gateway fixture');
   writeFileSync(join(root, '.env'), 'SYNTHETIC_SECRET=must-not-copy');
   writeFileSync(join(root, 'tsconfig.json'), JSON.stringify({ compilerOptions: {} }));
+  mkdirSync(join(root,'src/lib/backend'),{recursive:true});
+  writeFileSync(join(root,'src/lib/backend/instrumentation.ts'),'export async function register(){}');
   const target = prepareBackendBuild(root);
   assert.equal(statSync(target).mode & 0o777, 0o755, 'restricted HTTP user must be able to traverse compiled code');
   assert.equal(existsSync(join(target, 'src/app/api/health/route.ts')), true);
   assert.equal(existsSync(join(target, 'src/app/portal')), false);
+  assert.equal(readFileSync(join(target,'src/instrumentation.ts'),'utf8'),'export { register } from "@/lib/backend/instrumentation";\n');
   const compatibility = readFileSync(join(target, 'src/app/api/agenda/availability/route.ts'), 'utf8');
   assert.match(compatibility, /management\/agenda\/availability\/route/);
   assert.equal(compatibility.includes('frontend gateway fixture'), false);

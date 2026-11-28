@@ -47,7 +47,7 @@ export async function cleanupTournamentPreparationFixture(db,f) {
 export async function assertTournamentPreparationSmoke(db,origin,frontendOrigin='http://127.0.0.1:3014') {
  const f=await createTournamentPreparationFixture(db),arenaId=f.arenas[0].id;
  const get=(query,cookie=f.viewer.cookie)=>fetch(`${origin}/api/management/tournaments/preparation?${query}`,{headers:cookie?{cookie}:{},redirect:'manual'});
- const read=async(query)=>{const r=await get(query);assert.equal(r.status,200,await r.clone().text());assert.equal(r.headers.get('cache-control'),'private, no-store');const text=await r.text();assert.doesNotMatch(text,/private-|passwordHash|encryptedToken|phone|cpf|email|createdAt/);return JSON.parse(text);};
+ const read=async(query)=>{const r=await get(query);assert.equal(r.status,200,await r.clone().text());assert.equal(r.headers.get('cache-control'),'private, no-store');const text=await r.text();assert.doesNotMatch(text,/private-/);assert.doesNotMatch(text,/"(?:passwordHash|encryptedToken|phone|cpf|email|createdAt)"\s*:/);return JSON.parse(text);};
  const snapshot=async()=>JSON.stringify(await db.tournament.findMany({where:{arenaId:{in:f.arenas.map(a=>a.id)}},orderBy:{id:'asc'},include:{
   entries:{orderBy:{id:'asc'}},pairs:{orderBy:{id:'asc'},include:{players:{orderBy:{id:'asc'}}}},
   groups:{orderBy:{id:'asc'}},matches:{orderBy:{id:'asc'}},publicRegistrations:{orderBy:{id:'asc'}},

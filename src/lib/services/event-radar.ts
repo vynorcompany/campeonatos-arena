@@ -1,7 +1,8 @@
 import "server-only";
-import { prisma } from "@/lib/prisma";
-export type PublicRadarEvent = { id: string; name: string; description: string; publicSlug: string; registrationPhase: string; creationMode: string; arena: { name: string; logoUrl: string; city: string; state: string }; categories: { id: string; name: string; gender: string }[] };
+import {requiredBackendOrigin} from '@/lib/backend/required-origin';
+import {readBackendContract} from '@/lib/backend/http-client';
+import {eventRadarSchema,type PublicRadarEvent} from '@/lib/backend/contracts/event-radar';
+export type {PublicRadarEvent} from '@/lib/backend/contracts/event-radar';
 export async function getEventRadar(): Promise<PublicRadarEvent[]> {
-  const [result] = await prisma.$queryRaw<{ events: PublicRadarEvent[] }[]>`SELECT public.public_event_radar() AS events`;
-  return result?.events ?? [];
+  return readBackendContract(requiredBackendOrigin(),'/api/public/event-radar',eventRadarSchema);
 }
