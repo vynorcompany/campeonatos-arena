@@ -8,7 +8,7 @@
   "scripts": {
     "test": "node --import tsx --test --test-concurrency=2",
     "dev": "next dev",
-    "build": "prisma generate && next build && node scripts/prepare-standalone.mjs",
+    "build": "node scripts/build-web.mjs",
     "build:backend": "node scripts/build-backend.mjs",
     "start:backend": "node scripts/runtime-backend.mjs",
     "start": "node scripts/start-server.mjs",

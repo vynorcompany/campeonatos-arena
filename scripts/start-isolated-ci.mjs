@@ -1,14 +1,34 @@
-import { spawn } from 'node:child_process';
-import { runtimeEnvironment } from './runtime-server.mjs';
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:net';
+import {resolve,join} from 'node:path';
+import {readBackendBuild} from './lib/backend-build.mjs';
+import {ciRuntimeEnvironments} from './lib/ci-runtime-environment.mjs';
 
-const source=process.env.DATABASE_URL||'';
-const url=new URL(source);
-if((process.env.GITHUB_ACTIONS!=='true'&&process.env.ARENA_VISUAL_LOCAL!=='true')||url.hostname!=='127.0.0.1'||url.port!=='55433'||url.pathname!=='/arena_goal'||url.username!=='postgres')throw new Error('Disposable local CI database required.');
-url.username='arena_runtime';url.password='fixture';url.searchParams.set('connection_limit','8');
-const environment=runtimeEnvironment({...process.env,APP_DATABASE_URL:url.toString(),PORT:process.env.PORT||'3011',HOSTNAME:'127.0.0.1'});
-environment.HOSTNAME='127.0.0.1';
-environment.NODE_ENV='production';
-for(const key of ['ARENA_GOAL_TEST_DATABASE_URL','ARENA_GOAL_TEST_SESSION_TOKEN'])delete environment[key];
-const child=spawn(process.execPath,['.next/standalone/server.js'],{env:environment,stdio:'inherit'});
-for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>child.kill(signal));
-child.on('exit',(code,signal)=>{process.exitCode=code??(signal?1:0)});
+const environments=ciRuntimeEnvironments(process.env);
+// Refuse to reuse an unrelated runtime already occupying either test port.
+for(const port of [Number(environments.frontend.PORT),3013]) {
+ const probe=createServer();
+ await new Promise((resolve,reject)=>{probe.once('error',reject);probe.listen(port,'127.0.0.1',resolve);});
+ await new Promise((resolve,reject)=>probe.close(error=>error?reject(error):resolve()));
+}
+const children=[];
+let stopping=false;
+function stop(signal='SIGTERM') {stopping=true;for(const child of children)if(child.exitCode===null && child.signalCode===null)child.kill(signal);}
+function start(entry,env) {
+ const child=spawn(process.execPath,[entry],{env,stdio:'inherit'});children.push(child);
+ child.on('error',()=>{process.exitCode=1;stop();});
+ child.on('exit',()=>{if(!stopping){process.exitCode=1;stop();}});
+ return child;
+}
+for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>stop(signal));
+try {
+ const backend=start(join(readBackendBuild(resolve('.')),'.next/standalone/server.js'),environments.backend);
+ let ready=false;
+ for(let attempt=0;attempt<100 && !stopping;attempt++) {
+  if(backend.exitCode!==null || backend.signalCode!==null)break;
+  try {const response=await fetch('http://127.0.0.1:3013/api/health',{signal:AbortSignal.timeout(1000)});if(response.ok){ready=true;break;}}catch{}
+  await new Promise(resolve=>setTimeout(resolve,200));
+ }
+ if(!ready)throw new Error('Independent CI backend did not become ready.');
+ start(resolve('.next/standalone/server.js'),environments.frontend);
+} catch(error) {console.error(error);process.exitCode=1;stop();}
