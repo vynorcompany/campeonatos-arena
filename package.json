@@ -9,6 +9,8 @@
     "test": "node --import tsx --test --test-concurrency=2",
     "dev": "next dev",
     "build": "node scripts/build-web.mjs",
+    "build:frontend": "node scripts/build-frontend.mjs",
+    "start:frontend": "node scripts/runtime-frontend.mjs",
     "build:backend": "node scripts/build-backend.mjs",
     "start:backend": "node scripts/runtime-backend.mjs",
     "start": "node scripts/start-server.mjs",

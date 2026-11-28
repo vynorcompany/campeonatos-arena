@@ -39,7 +39,7 @@ import { startEvolutionFixture } from './lib/backend-evolution-fixture.mjs';
 import { assertAgencySmoke } from './lib/backend-agency-smoke.mjs';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, generateKeyPairSync } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { existsSync, readFileSync, mkdtempSync } from 'node:fs';
@@ -47,13 +47,18 @@ import { join, resolve } from 'node:path';
 import { runtimeEnvironment } from './runtime-server.mjs';
 import { prepareFinanceSmoke, assertFinanceSSR, assertFinancialSettingsSSR, assertFinanceWorkspacesSSR } from './lib/backend-finance-smoke.mjs';
 import { readBackendBuild } from './lib/backend-build.mjs';
+import {readFrontendBuild} from './lib/frontend-artifact.mjs';
+import {frontendEnvironment as publicFrontendEnvironment} from './lib/frontend-environment.mjs';
 
 const url = new URL(process.env.DATABASE_URL || 'http://invalid');
 if ((process.env.GITHUB_ACTIONS !== 'true' && process.env.ARENA_VISUAL_LOCAL !== 'true') ||
     url.hostname !== '127.0.0.1' || url.port !== '55433' || url.pathname !== '/arena_goal' || url.username !== 'postgres') {
   throw new Error('Backend smoke requires the disposable local CI database.');
 }
-assert.ok(existsSync(resolve('.next/standalone/server.js')), 'Build the SSR frontend artifact before running the integration.');
+const frontendTarget=readFrontendBuild(resolve('.'));
+const frontendEntry=join(frontendTarget,'.next/standalone/runtime/frontend-native-entry.mjs');
+assert.ok(existsSync(frontendEntry), 'Build the independent frontend artifact before running the integration.');
+const auditIdentity=generateKeyPairSync('ed25519');
 const token = process.env.ARENA_GOAL_TEST_SESSION_TOKEN || '';
 assert.match(token, /^[a-f0-9]{40}$/i);
 // Refuse to exercise a stale or unrelated server already occupying the test ports.
@@ -78,6 +83,7 @@ assert.ok(Object.keys(paths).every(path => path.startsWith('/api/') || path === 
 url.username = 'arena_runtime'; url.password = 'fixture';
 const providerFixture = await startEvolutionFixture();
 const environment = runtimeEnvironment({ ...process.env, APP_DATABASE_URL: url.toString(), PORT: '3012' });
+environment.VX4_FRONTEND_AUDIT_PUBLIC_KEYS=JSON.stringify({integration:auditIdentity.publicKey.export({format:'der',type:'spki'}).toString('base64')});
 environment.VX4_FRONTEND_ORIGINS = JSON.stringify(['http://127.0.0.1:3014']);
 environment.RAILWAY_VOLUME_MOUNT_PATH = mkdtempSync(join(tmpdir(), 'vx4-backend-uploads-'));
 for (const key of ['R2_ENDPOINT','R2_BUCKET','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY','R2_PUBLIC_BASE_URL']) environment[key] = '';
@@ -444,9 +450,11 @@ try {
   assert.equal((await revoked.json()).athleteIdentity, null);
   // Exercise the existing SSR frontend against a different backend process, using
   // the same restricted-role derivation as deployment, not administrative test credentials.
-  const frontendEnvironment = runtimeEnvironment({ ...environment, PORT: '3014', VX4_BACKEND_ORIGIN: origin });
-  assert.equal(frontendEnvironment.__NEXT_PRIVATE_ORIGIN, 'http://127.0.0.1:3014');
-  frontend = spawn(process.execPath, [resolve('.next/standalone/server.js')], {
+  const frontendEnvironment = publicFrontendEnvironment({ ...environment, PORT: '3014', VX4_BACKEND_ORIGIN: origin });
+  for(const name of ['DATABASE_URL','APP_DATABASE_URL','AUTH_DATABASE_URL','AGENCY_DATABASE_URL','EVOLUTION_API_KEY','PAYMENT_CONNECTIONS_ENCRYPTION_KEY'])assert.equal(Object.hasOwn(frontendEnvironment,name),false);
+  frontendEnvironment.VX4_FRONTEND_AUDIT_KEY_ID='integration';
+  frontendEnvironment.VX4_FRONTEND_AUDIT_PRIVATE_KEY=auditIdentity.privateKey.export({format:'der',type:'pkcs8'}).toString('base64');
+  frontend = spawn(process.execPath, [frontendEntry], {
     env: { ...frontendEnvironment, HOSTNAME: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   frontendExited = new Promise(resolve => frontend.once('exit', resolve));

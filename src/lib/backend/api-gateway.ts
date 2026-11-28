@@ -13,6 +13,7 @@ function transportHeaders(source:Headers) {
 export async function forwardBackendApi(request:Request):Promise<Response> {
  try {
   const incoming=new URL(request.url),origin=requiredBackendOrigin();
+  if(decodeURIComponent(incoming.pathname).startsWith('/api/internal/'))return Response.json({error:'Não encontrado.'},{status:404,headers:{'Cache-Control':'no-store'}});
   if(!incoming.pathname.startsWith('/api/') || incoming.pathname.includes('\\'))throw Error('Invalid API path');
   const target=new URL(incoming.pathname+incoming.search,origin);
   if(target.origin!==origin || !target.pathname.startsWith('/api/'))throw Error('Invalid API path');

@@ -1,5 +1,6 @@
 import {cpSync,existsSync,mkdirSync,readFileSync,readdirSync,realpathSync,writeFileSync} from 'node:fs';
-import {basename,join,relative,sep} from 'node:path';
+import {basename,join,relative,sep,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 const privatePackages=new Set(['@prisma/client','prisma','bcryptjs','@aws-sdk/client-s3','pdf-parse','pdfjs-dist','@napi-rs/canvas']);
 const privatePath=/(?:^|\/)node_modules\/(?:@prisma(?:\/|$)|\.prisma(?:\/|$)|prisma(?:\/|$)|bcryptjs(?:\/|$)|@aws-sdk(?:\/|$)|pdf-parse(?:\/|$)|pdfjs-dist(?:\/|$)|@napi-rs\/canvas(?:\/|$))/;
@@ -34,6 +35,9 @@ export function prepareFrontendStandalone(root,target) {
  const app=join(standalone,project),assets=join(root,'public');
  if(existsSync(assets))cpSync(assets,join(app,'public'),{recursive:true,filter:path=>path!==join(assets,'uploads')});
  if(existsSync(join(target,'.next/static'))){mkdirSync(join(app,'.next'),{recursive:true});cpSync(join(target,'.next/static'),join(app,'.next/static'),{recursive:true});}
+ const runtime=join(standalone,'runtime');mkdirSync(runtime,{recursive:true});
+ for(const name of ['frontend-native-entry.mjs','frontend-native-runtime.mjs','frontend-environment.mjs','frontend-audit-signature.cjs','frontend-request-audit.cjs','http-audit-context.cjs','native-http-wrapper.cjs'])cpSync(join(dirname(fileURLToPath(import.meta.url)),name),join(runtime,name));
+ writeFileSync(join(standalone,'frontend-runtime.json'),JSON.stringify({version:1,entry:relative(standalone,entry).split(sep).join('/')}));
  const report=inspectFrontendStandalone(standalone);
  if(report.violations.length)throw Error('Private dependency or file in frontend artifact.');
  return {directory:standalone,entry:relative(standalone,entry),...report};

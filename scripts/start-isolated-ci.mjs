@@ -2,6 +2,7 @@ import {spawn} from 'node:child_process';
 import {createServer} from 'node:net';
 import {resolve,join} from 'node:path';
 import {readBackendBuild} from './lib/backend-build.mjs';
+import {readFrontendBuild} from './lib/frontend-artifact.mjs';
 import {ciRuntimeEnvironments} from './lib/ci-runtime-environment.mjs';
 
 const environments=ciRuntimeEnvironments(process.env);
@@ -30,5 +31,5 @@ try {
   await new Promise(resolve=>setTimeout(resolve,200));
  }
  if(!ready)throw new Error('Independent CI backend did not become ready.');
- start(resolve('.next/standalone/server.js'),environments.frontend);
+ start(join(readFrontendBuild(resolve('.')),'.next/standalone/runtime/frontend-native-entry.mjs'),environments.frontend);
 } catch(error) {console.error(error);process.exitCode=1;stop();}

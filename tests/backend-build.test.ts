@@ -33,7 +33,11 @@ test('independent backend includes API handlers without copying frontend pages o
   const paths = JSON.parse(readFileSync(join(target, 'tsconfig.json'), 'utf8')).compilerOptions.paths;
   assert.match(paths['@/lib/auth/session'][0], /backend\/services\/management-session\.ts$/);
   assert.match(paths['@/lib/auth/player-session'][0], /backend\/services\/player-session\.ts$/);
+  const native = join(target,'.next/standalone', '.service-build', target.split('/').at(-1)!,'server.js');
+  mkdirSync(join(native,'..'),{recursive:true});writeFileSync(native,'native backend fixture');
   recordBackendBuild(root, target);
+  assert.equal(readFileSync(native,'utf8'),'native backend fixture');
+  assert.equal(existsSync(join(target,'.next/standalone/scripts/lib/http-audit-context.cjs')),true);
   assert.equal(readBackendBuild(root), target);
   assert.match(readFileSync(join(target, '.next/standalone/server.js'), 'utf8'), /backendOnlyHandler\(productionAuditHandler/);
   writeFileSync(join(root, '.service-build/backend.json'), JSON.stringify({ version: 1, directory: '../../outside' }));

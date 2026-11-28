@@ -56,3 +56,10 @@ test('gateway has no local fallback and hides transport details when configurati
  assert.equal(calls,1);
  const write=await load('https://backend.test',transport)(new Request('https://frontend.test/api/finance',{method:'POST'}));assert.equal(write.status,503);assert.match(await write.text(),/confirmar a operação.*Confira o resultado/);assert.equal(calls,2);
 });
+test('public gateway never exposes the internal audit service or forwards its credentials',async()=>{
+ let calls=0;const forward=load('https://backend.test',(async()=>{calls++;return Response.json({});}) as typeof fetch);
+ for(const path of ['/api/internal/frontend-audit','/api/%69nternal/frontend-audit','/api/internal%2Ffrontend-audit']) {
+  const response=await forward(new Request('https://frontend.test'+path,{method:'POST',headers:{'x-vx4-audit-signature':'forged'}}));
+  assert.equal(response.status,404);assert.equal(calls,0);
+ }
+});

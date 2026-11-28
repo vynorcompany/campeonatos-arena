@@ -41,3 +41,19 @@ test('fiscal core preserves status checks, cancellation authority and actor audi
   assert.ok(fiscal.headers.some((header: { key: string; value: string }) => header.key === 'Referrer-Policy' && header.value === 'no-referrer'));
   assert.ok(rules.indexOf(fiscal) > rules.findIndex((rule: { source: string }) => rule.source === '/(.*)'));
 });
+
+test('fiscal download resolves inside backend without an HTTP facade and preserves tenant permissions',async()=>{
+ const exported:Record<string,Function>={},calls:unknown[][]=[];let permitted=true;
+ const modules:Record<string,unknown>={
+  'next/server':{NextResponse:Response},'next/navigation':{notFound:()=>{throw Error('NOT_FOUND');}},
+  '@/lib/auth/guards':{requireModuleView:async()=>({arenaId:'owned-arena',arenaRole:'ADMIN',systemRole:'USER',editPermissions:[]})},
+  '@/lib/permissions':{canPerformPermission:()=>permitted},'@/lib/backend/contracts/fiscal-invoices':contracts,
+  '@/lib/backend/services/fiscal-invoices':{resolveFiscalFile:async(...args:unknown[])=>{calls.push(args);return args[1]==='owned-document'?{url:'https://homologacao.focusnfe.com.br/synthetic.html'}:null;}},
+ };
+ vm.runInNewContext(ts.transpileModule(readFileSync('src/app/api/fiscal/documents/[documentId]/[kind]/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exported,require:(name:string)=>{assert.ok(name in modules,name);return modules[name];}});
+ const request={nextUrl:new URL('https://frontend.test/api/fiscal/documents/owned-document/print')};
+ const context=(documentId:string)=>({params:Promise.resolve({documentId,kind:'print'})});
+ const response=await exported.GET(request,context('owned-document'));assert.equal(response.status,303);assert.equal(response.headers.get('location'),'https://homologacao.focusnfe.com.br/synthetic.html');assert.equal(response.headers.get('referrer-policy'),'no-referrer');assert.deepEqual(calls[0],['owned-arena','owned-document','print']);
+ assert.equal((await exported.GET(request,context('foreign-document'))).status,404);
+ permitted=false;await assert.rejects(exported.GET(request,context('owned-document')),/NOT_FOUND/);assert.equal(calls.length,2);
+});

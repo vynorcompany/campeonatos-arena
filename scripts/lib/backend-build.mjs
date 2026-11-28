@@ -1,5 +1,6 @@
 import { cpSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve, relative, join } from 'node:path';
+import { resolve, relative, join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Generate only API routes. Shared business modules remain in their canonical
 // source location; no administrative or athlete page enters the route tree.
@@ -47,26 +48,28 @@ export function prepareBackendBuild(root) {
   return target;
 }
 
-export function backendServerEntry() {
-  return `const http = require('node:http');
-const path = require('node:path');
-const root = path.resolve(__dirname, '..', '..');
-const software = path.resolve(root, '..', '..');
-const next = require(path.join(software, 'node_modules/next'));
-const { productionAuditHandler } = require(path.join(software, 'scripts/request-audit.cjs'));
-const { backendOnlyHandler } = require(path.join(software, 'scripts/lib/backend-boundary.cjs'));
-const app = next({dev:false,dir:root});
-app.prepare().then(()=>{
- const handle = backendOnlyHandler(productionAuditHandler(app.getRequestHandler(),root));
- http.createServer((req,res)=>handle(req,res)).listen(Number(process.env.PORT||3000),process.env.HOSTNAME||'0.0.0.0');
-}).catch(()=>{console.error('Backend startup failed.');process.exitCode=1;});
+export function backendServerEntry(entry) {
+  return `const path = require('node:path');
+const { installNativeHttpWrapper } = require('./scripts/lib/native-http-wrapper.cjs');
+const { productionAuditHandler } = require('./scripts/request-audit.cjs');
+const { backendOnlyHandler } = require('./scripts/lib/backend-boundary.cjs');
+const entry = path.resolve(__dirname, ${JSON.stringify(entry)});
+installNativeHttpWrapper(handle => backendOnlyHandler(productionAuditHandler(handle, path.dirname(entry))));
+require(entry);
 `;
 }
 
 export function recordBackendBuild(root, target) {
   const standalone = join(target, '.next/standalone');
-  mkdirSync(standalone, { recursive: true });
-  writeFileSync(join(standalone, 'server.js'), backendServerEntry());
+  const project = relative(root, target).split('\\').join('/');
+  if (!/^\.service-build\/backend-[A-Za-z0-9]+$/.test(project)) throw Error('Invalid backend artifact directory.');
+  const entry = project + '/server.js';
+  if (!existsSync(join(standalone, entry))) throw Error('Native backend standalone entry missing.');
+  const source = dirname(dirname(fileURLToPath(import.meta.url)));
+  mkdirSync(join(standalone,'scripts/lib'),{recursive:true});
+  cpSync(join(source,'request-audit.cjs'),join(standalone,'scripts/request-audit.cjs'));
+  for (const file of ['native-http-wrapper.cjs','backend-boundary.cjs','http-audit-context.cjs','frontend-audit-records.cjs','frontend-audit-signature.cjs']) cpSync(join(source,'lib',file),join(standalone,'scripts/lib',file));
+  writeFileSync(join(standalone, 'server.js'), backendServerEntry(entry));
   writeFileSync(join(root, '.service-build/backend.json'), JSON.stringify({ version: 1, directory: relative(root, target) }));
 }
 
