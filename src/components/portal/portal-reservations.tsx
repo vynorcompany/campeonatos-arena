@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { PortalNavigationPending } from "./portal-navigation-pending";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ReservationInvite } from "./reservation-invite";
@@ -28,7 +29,7 @@ export function PortalReservations({ reservations, arenaSlug, bookingHref, booki
     });
   };
   return <section aria-label="Reservas do atleta" className="tw:grid tw:min-w-0 tw:gap-4 tw:text-[var(--portal-ink)]">
-    <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3"><p className="tw:m-0 tw:text-sm">{reservations.length ? `${reservations.length} ${reservations.length === 1 ? "reserva futura" : "reservas futuras"}` : "Seus próximos jogos"}</p>{bookingAvailable ? <Link href={bookingHref} className={`${action} tw:bg-[#087443] tw:text-white tw:hover:bg-[#065b35]`}>Nova reserva</Link> : null}</div>
+    <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3"><p className="tw:m-0 tw:text-sm">{reservations.length ? `${reservations.length} ${reservations.length === 1 ? "reserva futura" : "reservas futuras"}` : "Seus próximos jogos"}</p>{bookingAvailable ? <Link href={bookingHref} className={`${action} tw:bg-[#087443] tw:text-white tw:hover:bg-[#065b35]`}>Nova reserva<PortalNavigationPending/></Link> : null}</div>
     {reservations.length ? <div className="tw:grid tw:min-w-0 tw:gap-2">{reservations.map(reservation => <button type="button" key={reservation.id} onClick={() => { setSelected(reservation); setConfirmCancel(false); setError(""); }} className="tw:grid tw:w-full tw:min-w-0 tw:grid-cols-[minmax(0,1fr)_auto] tw:items-center tw:gap-3 tw:rounded-[5px] tw:border tw:border-[var(--portal-line)] tw:bg-[var(--portal-surface)] tw:p-4 tw:text-left tw:text-inherit tw:hover:border-[#174983] tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-[#174983]">
       <span className="tw:grid tw:min-w-0 tw:gap-1"><span data-reservation-court className="tw:break-words tw:text-base tw:font-medium">{reservation.courtName}</span><span data-reservation-time className="tw:text-sm tw:tabular-nums">{reservation.when}</span><span className="tw:flex tw:flex-wrap tw:gap-x-2 tw:text-xs tw:text-[var(--portal-muted)]"><span>{reservation.title}</span><span data-reservation-status>{reservation.status}</span></span></span><svg className="tw:size-5 tw:text-[#1e5ea8] tw:dark:text-[#a5caff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
     </button>)}</div> : <p className="tw:my-6 tw:text-sm tw:text-[var(--portal-muted)]">Nenhuma reserva futura. Escolha um horário para seu próximo jogo.</p>}
