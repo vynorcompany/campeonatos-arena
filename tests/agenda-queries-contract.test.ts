@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {withBackendOrigin} from './helpers/backend-origin';
 import { agendaAvailabilityInputSchema, agendaAvailabilitySchema, agendaVersionSchema } from "../src/lib/backend/contracts/agenda-queries";
 import { agendaDayInputSchema } from "../src/lib/backend/contracts/agenda-day";
 import { backendOrigin } from "../src/lib/backend/http-client";
@@ -32,11 +33,12 @@ test("agenda gateway relays only a validated query, preserves authorization erro
   let calls = 0, status = 200, failed = false;
   let payload: unknown = { slotMinutes: 30, availableMinutes: [480] };
   const source = readFileSync(new URL("../src/lib/backend/agenda-query-gateway.ts", import.meta.url), "utf8");
-  vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
-    exports, URL, URLSearchParams, AbortSignal, Error, process: { env: { VX4_BACKEND_ORIGIN: "https://backend.invalid" } },
+  const environment:{VX4_BACKEND_ORIGIN?:string}={VX4_BACKEND_ORIGIN:'https://backend.invalid'};
+  vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, withBackendOrigin({
+    exports, URL, URLSearchParams, AbortSignal, Error, process: { env: environment },
     fetch: async (url: URL, init: RequestInit) => { calls++; assert.equal(url.origin, "https://backend.invalid"); assert.equal(url.pathname, "/api/management/agenda/availability"); assert.equal(url.searchParams.get("courtId"), "own"); assert.equal(init.cache, "no-store"); assert.equal(init.redirect, "manual"); if (failed) throw Error("private driver detail"); return new Response(JSON.stringify(payload), { status }); },
     require: (name: string) => name === "next/server" ? { NextResponse: { json: (body: unknown, init: ResponseInit) => new Response(JSON.stringify(body), init) } } : name === "./http-client" ? { backendOrigin } : name === "./management-context-client" ? { managementCookieHeader: async () => "padel_session=synthetic" } : name === "./contracts/agenda-queries" ? { agendaAvailabilityInputSchema, agendaAvailabilitySchema, agendaVersionSchema } : name === "./contracts/agenda-day" ? { agendaDayInputSchema } : {},
-  });
+  }));
   const request = { nextUrl: { searchParams: new URLSearchParams({ courtId: "own", date: "2026-12-07" }) } };
   const forward = exports.forwardAgendaQuery;
   assert.equal((await forward(request, "availability")).status, 200);
@@ -47,4 +49,7 @@ test("agenda gateway relays only a validated query, preserves authorization erro
   assert.equal(calls, 5);
   assert.equal((await forward({ nextUrl: { searchParams: new URLSearchParams("courtId=own&date=2026-12-07&date=2026-12-08") } }, "availability")).status, 400);
   assert.equal(calls, 5);
+  delete environment.VX4_BACKEND_ORIGIN;
+  assert.equal((await forward(request,'availability')).status,502);
+  assert.equal(calls,5);
 });

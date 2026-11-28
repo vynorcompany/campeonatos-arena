@@ -24,4 +24,8 @@ test('source audit distinguishes type-only contracts and backend routes from run
  assert.ok(violations.some((v:any)=>v.kind==='private-environment'&&v.name==='RESEND_API_KEY'));
  writeFileSync(join(root,'src/app/page.tsx'),'export const load=(name:string)=>import(name);');
  assert.ok(auditFrontendImports(root).violations.some((v:any)=>v.kind==='opaque-import'));
+ writeFileSync(join(root,'src/app/page.tsx'),'export const page="public";');
+ assert.ok(auditFrontendImports(root,{additionalRoots:[join(root,'src/app/api/private/route.ts')]}).violations.some((v:any)=>v.kind==='private-module'));
+ writeFileSync(join(root,'src/app/page.tsx'),'import "@prisma/client/runtime/library";');
+ assert.ok(auditFrontendImports(root).violations.some((v:any)=>v.kind==='private-package'&&v.specifier==='@prisma/client/runtime/library'));
 });

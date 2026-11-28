@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { contentSecurityPolicy } from "./lib/security/content-security-policy.mjs";
+import { contentSecurityPolicy } from "@/lib/security/content-security-policy.mjs";
 
 export function middleware(request: NextRequest) {
   const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));

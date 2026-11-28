@@ -6,9 +6,9 @@ import ts from "typescript";
 test("importar holerite exige permissão antes de abrir o arquivo e não grava a folha", async () => {
  let allowed=false, reads=0;
  const exports:{previewPayslipAction?:(form:FormData)=>Promise<unknown>}={};
- const source=readFileSync(new URL("../src/lib/actions/payroll-import.ts",import.meta.url),"utf8");
+ const source=readFileSync(new URL("../src/lib/backend/services/payslip-preview.ts",import.meta.url),"utf8");
  vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,File,Error,require(name:string){
-  if(name==="@/lib/auth/session")return {requireArenaAccess:async()=>({arenaId:"own-arena",arenaRole:"STAFF",systemRole:"USER",editPermissions:[]})};
+  if(name==="@/lib/backend/services/management-session")return {requireArenaAccess:async()=>({arenaId:"own-arena",arenaRole:"STAFF",systemRole:"USER",editPermissions:[]})};
   if(name==="@/lib/permissions")return {canPerformPermission:(permission:string)=>{assert.equal(permission,"finance:payable:create");return allowed;}};
   if(name==="@/lib/finance/payslip-file")return {readPayslipFile:async()=>{reads++;return {netCents:100};}};
   throw new Error(`Unexpected persistence or external service: ${name}`);
