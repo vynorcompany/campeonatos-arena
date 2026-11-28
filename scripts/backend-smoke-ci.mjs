@@ -1,3 +1,4 @@
+import {assertPaymentReviewSmoke} from "./lib/backend-payment-review-smoke.mjs";
 import {assertCategoryActionsSmoke} from "./lib/backend-category-actions-smoke.mjs";
 import {assertRankingActionsSmoke} from "./lib/backend-ranking-actions-smoke.mjs";
 import { assertRegistrationActionsSmoke } from "./lib/backend-registration-actions-smoke.mjs";
@@ -463,6 +464,7 @@ try {
   await assertReportWorkspaceSmoke(fixtureDb, origin, "http://127.0.0.1:3014");
   await assertTournamentPlaySmoke(fixtureDb, origin);
   await assertRegistrationActionsSmoke(fixtureDb, origin);
+  await assertPaymentReviewSmoke(fixtureDb, origin);
   await assertRankingActionsSmoke(fixtureDb, origin);
   await assertCategoryActionsSmoke(fixtureDb, origin);
   await assertWhatsAppActionsSmoke(fixtureDb, origin, "http://127.0.0.1:3014", providerFixture);

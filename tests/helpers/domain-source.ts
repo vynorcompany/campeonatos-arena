@@ -18,6 +18,7 @@ const domains = new Set([
 // Characterization follows the business implementation; facade transport has
 // separate contract/HTTP tests and must never be mistaken for domain execution.
 const backendDomains = new Map([
+  [path.resolve("src/lib/actions/online-payment-review.ts"),path.resolve("src/lib/backend/services/online-payment-review-actions.ts")],
   [path.resolve("src/lib/actions/category-competition.ts"), path.resolve("src/lib/backend/services/category-competition-actions.ts")],
   [path.resolve("src/lib/actions/category-trio.ts"), path.resolve("src/lib/backend/services/category-trio-actions.ts")],
   [path.resolve("src/lib/actions/category-group-editing.ts"), path.resolve("src/lib/backend/services/category-group-editing-actions.ts")],
