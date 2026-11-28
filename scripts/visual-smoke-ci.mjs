@@ -893,7 +893,7 @@ async function main() {
     const portalContrastSelectors = {
       avisos: ['section[aria-label="Avisos"] [aria-live="polite"]'],
       super12: [".super12-empty strong", ".super12-empty p"],
-      reservas: ['section[aria-label="Reservas do atleta"] article h2', 'section[aria-label="Reservas do atleta"] article > p', 'section[aria-label="Reservas do atleta"] article > div:first-child > span'],
+      reservas: ['section[aria-label="Reservas do atleta"] [data-reservation-court]', 'section[aria-label="Reservas do atleta"] [data-reservation-time]', 'section[aria-label="Reservas do atleta"] [data-reservation-status]'],
       perfil: [
         'section[aria-label="Dados do perfil"] header label',
         'section[aria-label="Dados do perfil"] fieldset legend',
@@ -1612,7 +1612,15 @@ async function main() {
     await db.whatsAppConversation.create({ data: { arenaId: arenaA.id, accountJid: "5566666000000@s.whatsapp.net", remoteJid: "5555555000000@s.whatsapp.net", contactName: "Conversa antiga GOAL" } });
     await db.whatsAppConversation.create({ data: { arenaId: arenaB.id, accountJid: "5588888000000@s.whatsapp.net", remoteJid: "5544444000000@s.whatsapp.net", contactName: "Contato beta WhatsApp GOAL" } });
     const inboxBefore = await db.whatsAppConnection.findUniqueOrThrow({ where: { arenaId: arenaA.id }, select: { inboxRevision: true } });
-    const desktopWhatsapp = await visit("/whatsapp", viewports[0], arenaA.id, "whatsapp-conversa-antes");
+    let desktopWhatsapp = await visit("/whatsapp", viewports[0], arenaA.id, "whatsapp-conversa-antes");
+    // Messages hydrate after the workspace shell. Wait for the seeded conversation,
+    // then keep the account/arena exclusion assertions below unchanged.
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      if (desktopWhatsapp.includes("Mensagem inicial GOAL") && desktopWhatsapp.includes("Resposta enviada GOAL")) break;
+      await pause(200);
+      const rendered = await send("Runtime.evaluate", { expression: "document.body.innerText", returnByValue: true });
+      desktopWhatsapp = rendered.result.value ?? "";
+    }
     if (!desktopWhatsapp.includes("Contato atual GOAL") || !desktopWhatsapp.includes("Mensagem inicial GOAL") || !desktopWhatsapp.includes("Resposta enviada GOAL") || desktopWhatsapp.includes("Conversa antiga GOAL") || desktopWhatsapp.includes("Contato beta WhatsApp GOAL")) {
       throw new Error("A caixa WhatsApp não respeitou a conta conectada e o isolamento entre arenas.");
     }

@@ -1,6 +1,7 @@
 import { z } from "zod";
 export const publicCourtBookingFields = {
   create: ["arenaSlug", "courtId", "startsAt", "durationMinutes", "serviceIds", "quotedTotalCents", "matchId"],
+  cancelReservation: ["arenaSlug", "occurrenceId"],
   cancel: ["arenaSlug", "occurrenceId"],
   payment: ["arenaSlug", "occurrenceId", "method"],
 } as const;

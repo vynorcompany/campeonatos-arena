@@ -19,12 +19,13 @@ test("enabled online booking remains a single selected mobile shortcut despite a
     const html = render(true, showBooking);
     assert.equal((html.match(/aria-label="Reservas"/g) ?? []).length, 1);
     const shortcut = html.match(/<a\b[^>]*aria-label="Reservas"[^>]*>/)?.[0] ?? "";
-    assert.match(shortcut, /href="\/home\?section=booking-direct/);
+    assert.match(shortcut, /href="\/home\?section=reservations/);
     assert.match(shortcut, /aria-current="page"/);
     assert.match(html, /Professor/);
   }
 });
 
-test("an unavailable booking feature is not forced into a hidden menu", () => {
-  assert.doesNotMatch(render(false), /aria-label="Reservas"/);
+test("future reservations remain accessible when new online bookings are disabled", () => {
+  assert.match(render(false), /aria-label="Reservas"/);
+  assert.match(render(false), /section=reservations/);
 });

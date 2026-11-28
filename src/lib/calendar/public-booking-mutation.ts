@@ -18,6 +18,7 @@ export async function runPublicCourtBookingMutation(operation: PublicCourtBookin
     if (!outcome.error && !(outcome.result && "ok" in outcome.result && !outcome.result.ok)) {
         const slug = String(form.get("arenaSlug") ?? "");
         refreshCalendarRoutes();
+        revalidatePath("/home");
         revalidatePath(`/reservar/${slug}`);
         revalidatePath(`/classificacao/${slug}`);
         revalidatePath(arenaBookingPath(slug));

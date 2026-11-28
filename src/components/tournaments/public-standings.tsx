@@ -192,6 +192,7 @@ export function PublicStandings({
   currentClient,
   athleteArenas,
   portal,
+  reservations = [],
   home,
   finance,
   comandas,
@@ -230,6 +231,7 @@ export function PublicStandings({
   } | null;
   athleteArenas: { slug: string; name: string; logoUrl: string; playerName: string }[];
   portal: Portal;
+  reservations?: import("@/lib/backend/contracts/portal-reservations").PortalReservation[];
   home: ClientHome;
   finance: ClientFinance;
   comandas: Awaited<ReturnType<typeof import("@/lib/services/public-client-home").getPublicClientComandas>>;
@@ -269,7 +271,7 @@ export function PublicStandings({
       : (section === "booking" || section === "schedule") && !directBooking && !portalVisibility.athletePortalShowBooking
         ? "profile"
         : section === "reservations" &&
-            !portalVisibility.athletePortalShowReservations
+            !portalVisibility.athletePortalShowReservations && !arena.onlineBookingEnabled
           ? "profile"
           : section === "lessons" && !portalVisibility.athletePortalShowLessons
             ? "profile"
@@ -318,7 +320,7 @@ export function PublicStandings({
           </nav>
         </div>
       ) : null}
-      <AthletePortalPrefetch hrefs={[portalHref("home"), portalHref("announcements"), portalHref("leagues", "games"), portalHref("lessons"), portalHref("profile"), portalHref("radar"), portalHref("comandas")]} />
+      <AthletePortalPrefetch hrefs={[portalHref("home"), portalHref("reservations")]} />
       {requestedSection === "lessons" || requestedSection === "classes" ? (
         <nav
           className={cx(viewStyles.athlete_portal_league_nav_athlete_portal_learning_tabs, "tw:viewport-700:hidden!")}
@@ -375,7 +377,7 @@ export function PublicStandings({
           embedded
         />
       ) : requestedSection === "reservations" ? (
-        <PortalReservations reservations={portal?.reservations ?? []} arenaSlug={arena.slug} bookingHref={portalHref("schedule")} />
+        <PortalReservations bookingAvailable={arena.onlineBookingEnabled} reservations={reservations} arenaSlug={arena.slug} bookingHref={portalHref("schedule")} />
       ) : requestedSection === "lessons" ? (
         <><LessonCreditPortalPanel arenaSlug={arena.slug}/><LessonsPanel portal={portal} /></>
       ) : requestedSection === "classes" ? (

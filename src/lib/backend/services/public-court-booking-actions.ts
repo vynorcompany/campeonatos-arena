@@ -125,3 +125,10 @@ export async function startPublicCourtBookingPaymentAction(formData: FormData) {
   if (!payment.checkoutUrl) throw new Error("Não foi possível abrir o pagamento escolhido.");
   return { checkoutUrl: payment.checkoutUrl };
 }
+
+export async function cancelPortalReservationAction(formData: FormData) {
+  const parsed = publicBookingCancellationSchema.parse({ arenaSlug: formData.get("arenaSlug"), occurrenceId: formData.get("occurrenceId") });
+  const auth = await requirePublicPlayerAuth(parsed.arenaSlug);
+  const { cancelOwnedPortalBooking } = await import("@/lib/calendar/portal-booking-cancellation");
+  await withArenaTransaction(auth.arenaId, tx => cancelOwnedPortalBooking(tx, { arenaId: auth.arenaId, playerId: auth.playerId, playerName: auth.name, occurrenceId: parsed.occurrenceId }));
+}
