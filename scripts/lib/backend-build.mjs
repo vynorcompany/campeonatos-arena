@@ -1,5 +1,5 @@
 import { cpSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve, relative, join, dirname } from 'node:path';
+import { resolve, relative, join, dirname, basename, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Generate only API routes. Shared business modules remain in their canonical
@@ -79,4 +79,16 @@ export function readBackendBuild(root) {
     throw new Error('Invalid backend build manifest.');
   }
   return resolve(root, value.directory);
+}
+
+export function backendRuntimeDirectories(target, volumeMountPath) {
+  const name=basename(target);
+  if(!/^backend-[A-Za-z0-9]+$/.test(name))throw Error('Invalid backend runtime directory.');
+  const native=join(target,'.next/standalone/.service-build',name);
+  const paths=['.next/cache','.next/server/route-cache'].map(path=>join(native,path));
+  if(volumeMountPath?.trim()){
+    if(!isAbsolute(volumeMountPath.trim()) || resolve(volumeMountPath.trim())===resolve('/'))throw Error('Invalid uploads volume directory.');
+    paths.push(resolve(volumeMountPath.trim()));
+  }
+  return paths;
 }

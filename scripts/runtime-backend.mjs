@@ -2,15 +2,14 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, chownSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runtimeEnvironment } from './runtime-server.mjs';
-import { readBackendBuild } from './lib/backend-build.mjs';
+import { readBackendBuild, backendRuntimeDirectories } from './lib/backend-build.mjs';
 
 const target = readBackendBuild(resolve('.'));
 const environment = runtimeEnvironment(process.env);
 const root = process.getuid?.() === 0;
 if (process.platform === 'linux' && !root) throw new Error('Backend startup requires a separate restricted operating-system user.');
 if (root) {
-  for (const directory of ['.next/cache', '.next/server/route-cache']) {
-    const path = join(target, directory);
+  for (const path of backendRuntimeDirectories(target, environment.RAILWAY_VOLUME_MOUNT_PATH)) {
     mkdirSync(path, { recursive: true });
     chownSync(path, 65534, 65534);
   }

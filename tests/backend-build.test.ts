@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, statSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 // @ts-expect-error Shared deployment module.
-import { prepareBackendBuild, recordBackendBuild, readBackendBuild } from '../scripts/lib/backend-build.mjs';
+import { prepareBackendBuild, recordBackendBuild, readBackendBuild, backendRuntimeDirectories } from '../scripts/lib/backend-build.mjs';
 
 test('independent backend includes API handlers without copying frontend pages or environment files', () => {
   const root = mkdtempSync(join(tmpdir(), 'vx4-backend-contract-'));
@@ -42,4 +42,17 @@ test('independent backend includes API handlers without copying frontend pages o
   assert.match(readFileSync(join(target, '.next/standalone/server.js'), 'utf8'), /backendOnlyHandler\(productionAuditHandler/);
   writeFileSync(join(root, '.service-build/backend.json'), JSON.stringify({ version: 1, directory: '../../outside' }));
   assert.throws(() => readBackendBuild(root), /Invalid backend build manifest/);
+});
+
+test('backend restricted user receives only native cache and configured upload directories',()=>{
+ const target='/tmp/project/.service-build/backend-fixture';
+ assert.deepEqual(backendRuntimeDirectories(target,'/tmp/private-uploads'),[
+  target+'/.next/standalone/.service-build/backend-fixture/.next/cache',
+  target+'/.next/standalone/.service-build/backend-fixture/.next/server/route-cache',
+  '/tmp/private-uploads',
+ ]);
+ assert.equal(backendRuntimeDirectories(target,undefined).length,2);
+ assert.throws(()=>backendRuntimeDirectories(target,'/'),/Invalid uploads/);
+ assert.throws(()=>backendRuntimeDirectories(target,'relative-volume'),/Invalid uploads/);
+ assert.throws(()=>backendRuntimeDirectories('/tmp/not-a-backend',undefined),/Invalid backend/);
 });
