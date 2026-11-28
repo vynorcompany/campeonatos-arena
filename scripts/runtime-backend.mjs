@@ -6,6 +6,8 @@ import { readBackendBuild, backendRuntimeDirectories } from './lib/backend-build
 
 const target = readBackendBuild(resolve('.'));
 const environment = runtimeEnvironment(process.env);
+// Railway's legacy private DNS resolves IPv6; a dual-stack listener also accepts IPv4.
+environment.HOSTNAME = '::';
 const root = process.getuid?.() === 0;
 if (process.platform === 'linux' && !root) throw new Error('Backend startup requires a separate restricted operating-system user.');
 if (root) {
