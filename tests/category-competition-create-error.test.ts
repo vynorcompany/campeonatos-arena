@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync } from "./helpers/domain-source";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
@@ -14,6 +14,7 @@ function action(service: () => Promise<unknown>, allowed = true) {
     createCategoryCompetitionSchema: { safeParse: () => ({ success: true, data: {} }) },
     createCategoryCompetition: service,
     refreshCategoryCompetitionRoutes: () => {},
+    defaultCategoryCompetitionEffects: {refreshCategoryCompetitionRoutes:()=>{},revalidatePath:()=>{}},
   });
   vm.runInContext(ts.transpile(body.replace("export async", "async"), { target: ts.ScriptTarget.ES2022 }) + ";globalThis.action = createCategoryCompetitionAction;", context);
   return context.action as (data: FormData) => Promise<{ error?: string }>;
