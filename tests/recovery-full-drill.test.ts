@@ -11,8 +11,10 @@ test('complete recovery rejects object traversal and production database destina
   for (const url of ['postgresql://arena_runtime:test@production/arena_full_drill', 'postgresql://postgres:test@restore-db/arena_full_drill', 'postgresql://arena_runtime:test@restore-db/railway']) assert.throws(() => isolatedEnvironment(url, 3000));
   const environment = isolatedEnvironment('postgresql://arena_runtime:test@restore-db/arena_full_drill', 3000);
   assert.equal(environment.PORTAL_CHECKOUT_EXPIRY_WORKER_ENABLED, 'false');
+  assert.equal(environment.PLAN_PRICE_WORKER_ENABLED,'false');
+  assert.equal(environment.LESSON_CREDIT_WORKER_ENABLED,'false');
   assert.equal(environment.APP_URL, 'http://127.0.0.1:3000');
-  assert.deepEqual(Object.keys(environment).sort(), ['APP_DATABASE_URL', 'APP_URL', 'NODE_ENV', 'PORT', 'PORTAL_CHECKOUT_EXPIRY_WORKER_ENABLED']);
+  assert.deepEqual(Object.keys(environment).sort(), ['APP_DATABASE_URL', 'APP_URL', 'LESSON_CREDIT_WORKER_ENABLED', 'NODE_ENV', 'PLAN_PRICE_WORKER_ENABLED', 'PORT', 'PORTAL_CHECKOUT_EXPIRY_WORKER_ENABLED']);
 });
 
 test('application snapshots fail closed and separate uploads from the deployed artifact', () => {

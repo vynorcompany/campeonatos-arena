@@ -13,7 +13,7 @@ export function objectPath(root, file) {
 export function isolatedEnvironment(runtimeUrl, port) {
   const url = new URL(runtimeUrl);
   if (url.hostname !== 'restore-db' || url.pathname !== '/arena_full_drill' || url.username !== 'arena_runtime') throw new Error('Only the isolated recovery database is accepted.');
-  return { NODE_ENV: 'production', PORT: '8080', APP_DATABASE_URL: runtimeUrl, APP_URL: `http://127.0.0.1:${port}`, PORTAL_CHECKOUT_EXPIRY_WORKER_ENABLED: 'false' };
+  return { NODE_ENV: 'production', PORT: '8080', APP_DATABASE_URL: runtimeUrl, APP_URL: `http://127.0.0.1:${port}`, PLAN_PRICE_WORKER_ENABLED:'false', LESSON_CREDIT_WORKER_ENABLED:'false', PORTAL_CHECKOUT_EXPIRY_WORKER_ENABLED: 'false' };
 }
 const docker = (args, options = {}) => execFileSync('docker', args, { encoding: 'utf8', timeout: 240_000, maxBuffer: 8 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'], ...options });
 const delay = ms => new Promise(done => setTimeout(done, ms));
