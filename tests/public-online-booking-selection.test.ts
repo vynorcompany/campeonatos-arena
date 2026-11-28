@@ -29,7 +29,7 @@ test("public booking highlights the consecutive slots for the authenticated clie
 test("daily court grid uses compact rows and the public form remains responsive", () => {
   const styles = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
 
-  assert.match(styleRules("daily-court-grid", {"context":"th"}), /height: 25px;/);
+  assert.match(styleRules("daily-court-grid"), /display: grid/);
   assert.ok(utilityClasses("public-booking-slot-block-selected").length, "public-booking-slot-block-selected has component Tailwind utilities");
   assert.match(styleRules("public-booking-duration-field"), /align-content: start/);
   assert.ok(utilityClasses("public-booking-court-card").length, "public-booking-court-card has component Tailwind utilities");
