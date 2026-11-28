@@ -11,7 +11,10 @@ test("serves volume-backed uploads through a dynamic media route", () => {
   assert.match(uploads, /return `\/media\/uploads\/arenas\/\$\{safeArenaId\}\/\$\{safeFolder\}\/\$\{fileName\}`/);
   assert.ok(existsSync(routePath), "the dynamic upload route must exist");
   const route = readFileSync(routePath, "utf8");
-  assert.match(route, /getPersistentUploadDirectory/);
-  assert.match(route, /readFile/);
+  assert.match(route, /requiredBackendOrigin/);
+  assert.doesNotMatch(route, /getPersistentUploadDirectory|readFile|lib\/uploads/);
+  const backend = readFileSync(resolve(root, "src/lib/backend/services/public-upload.ts"), "utf8");
+  assert.match(backend, /getPersistentUploadDirectory/);
+  assert.match(backend, /readFile/);
   assert.match(route, /filePath/);
 });

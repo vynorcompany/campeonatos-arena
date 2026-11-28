@@ -3,11 +3,11 @@ export class RequestBodyTooLargeError extends Error {
   constructor() { super("O corpo da solicitação excede o limite permitido."); }
 }
 
-export async function readBoundedJson(request: Request, maxBytes: number): Promise<any> {
+export async function readBoundedBytes(request: Request, maxBytes: number): Promise<Uint8Array> {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new RangeError("Invalid body limit");
   const declared = request.headers.get("content-length");
   if (declared && Number(declared) > maxBytes) throw new RequestBodyTooLargeError();
-  if (!request.body) return JSON.parse("");
+  if (!request.body) return new Uint8Array();
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -27,5 +27,9 @@ export async function readBoundedJson(request: Request, maxBytes: number): Promi
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  return bytes;
+}
+
+export async function readBoundedJson(request: Request, maxBytes: number): Promise<any> {
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await readBoundedBytes(request, maxBytes)));
 }

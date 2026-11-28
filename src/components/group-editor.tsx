@@ -33,6 +33,13 @@ type GroupEditorProps = {
   groups: GroupEditorGroup[];
 };
 
+const standingsHeadings = [
+  {label: 'Vitórias', short: 'V'},
+  {label: 'Games pró', short: 'GP'},
+  {label: 'Games contra', short: 'GC'},
+  {label: 'Saldo', short: 'SG'},
+] as const;
+
 export function GroupEditor({ groups }: GroupEditorProps) {
   const router = useRouter();
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
@@ -117,11 +124,13 @@ export function GroupEditor({ groups }: GroupEditorProps) {
               <table className={viewStyles.group_standings_table}>
                 <thead>
                   <tr>
-                    <th>Dupla</th>
-                    <th>Vitórias</th>
-                    <th>Games pró</th>
-                    <th>Games contra</th>
-                    <th>Saldo</th>
+                    <th scope="col">Dupla</th>
+                    {standingsHeadings.map(({label,short}) => (
+                      <th key={short} scope="col" aria-label={label}>
+                        <span className={viewStyles.standings_heading_full}>{label}</span>
+                        <abbr title={label} className={viewStyles.standings_heading_short}>{short}</abbr>
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>

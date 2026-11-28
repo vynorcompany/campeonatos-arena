@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import sharp from "sharp";
-import { GET } from "../src/app/media/uploads/[...filePath]/route";
+import { GET } from "../src/lib/backend/services/public-upload";
 import { savePublicImageUpload } from "../src/lib/uploads";
 
 const uploads = readFileSync(resolve(process.cwd(), "src/lib/uploads.ts"), "utf8");

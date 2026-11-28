@@ -7,7 +7,6 @@ import { NotificationTarget } from "@/components/notifications/notification-targ
 import { documentUtilities } from "./document.utilities";
 import type { Metadata, Viewport } from "next";
 import "@/app/globals.css";
-import { env } from "@/lib/env";
 import { SystemUpdateNotice } from "@/components/system-update-notice";
 import { releaseRevision } from "@/lib/release-version";
 
@@ -15,7 +14,7 @@ import { releaseRevision } from "@/lib/release-version";
 export const dynamic = "force-dynamic";
 
 const baseMetadata: Metadata = {
-  metadataBase: env.appUrl ? new URL(env.appUrl) : undefined,
+  metadataBase: process.env.APP_URL ? new URL(process.env.APP_URL) : undefined,
   title: "VX4",
   applicationName: "VX4",
   description: "VX4 — gestão de arenas, reservas, eventos e acesso do atleta.",

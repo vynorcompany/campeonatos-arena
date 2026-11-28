@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+// @ts-expect-error Shared synthetic PDF fixture.
+import { payslipPdf as pdf } from "../scripts/lib/payslip-fixture.mjs";
 import { parsePayslipText } from "../src/lib/finance/payslip-import";
 import { readPayslipFile } from "../src/lib/finance/payslip-file";
 import { calculateEmployeePayroll } from "../src/lib/finance/employee-payroll";
@@ -22,14 +24,7 @@ test("totais divergentes, PDF sem texto e múltiplos holerites são recusados", 
   assert.throws(() => parsePayslipText(""), /sem texto/);
   assert.throws(() => parsePayslipText(slip+"\nTotal de Proventos 4.000,00"), /divergentes/);
 });
-function pdf(text: string) {
-  const content = "BT /F1 12 Tf 40 750 Td " + text.split("\n").map((line,i) => `${i ? "0 -22 Td " : ""}(${line.replace(/[()\\]/g,"\\$&")}) Tj`).join("\n") + " ET";
-  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>", `<< /Length ${Buffer.byteLength(content)} >>\nstream\n${content}\nendstream`];
-  let output = "%PDF-1.4\n"; const offsets=[0];
-  objects.forEach((o,i)=>{offsets.push(Buffer.byteLength(output));output+=`${i+1} 0 obj\n${o}\nendobj\n`;});
-  const start=Buffer.byteLength(output); output+=`xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`;
-  return output;
-}
+
 test("importa um PDF real e um TXT sem dependência de serviço externo", async () => {
   for (const file of [new File([pdf(slip)], "holerite.pdf", {type:"application/pdf"}),new File([slip],"holerite.txt",{type:"text/plain"})]) {
     const result=await readPayslipFile(file); assert.equal(result.netCents,210000);assert.equal(result.amounts.fixedSalaryCents,200000);

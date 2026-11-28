@@ -1,11 +1,11 @@
 import { viewStyles } from "./page.utilities";
 import { RankingList } from "@/components/tournaments/ranking-list";
 import { requireModuleView } from "@/lib/auth/guards";
-import { getRankingProfilesWithLeaderboard } from "@/lib/services/ranking";
+import { getRankingDirectory } from "@/lib/tournaments/ranking-directory";
 
 export default async function TournamentRankingsPage() {
-  const auth = await requireModuleView("tournaments");
-  const rankings = await getRankingProfilesWithLeaderboard(auth.arenaId);
+  await requireModuleView("tournaments");
+  const rankings = await getRankingDirectory();
 
   return (
     <div className={viewStyles.stack_md}>

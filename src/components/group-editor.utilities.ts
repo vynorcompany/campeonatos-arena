@@ -1,12 +1,14 @@
 /** Tailwind utilities scoped to this component. Semantic markers support state and DOM queries. */
 export const viewStyles = {
+  "standings_heading_full": "tw:viewport-760:hidden",
+  "standings_heading_short": "tw:hidden tw:viewport-760:inline tw:no-underline",
   "group_grid": [
-    "group-grid", "tw:grid", "tw:gap-y-[18px]", "tw:gap-x-[18px]",
-    "tw:grid-cols-[repeat(2,_minmax(0,_1fr))]", "tw:viewport-1120:grid-cols-[1fr]", "tw:[&_>_*:nth-child(1)]:[animation-delay:40ms]", "tw:[&_>_*:nth-child(2)]:[animation-delay:100ms]",
+    "group-grid", "tw:grid", "tw:min-w-0", "tw:gap-y-[18px]", "tw:gap-x-[18px]",
+    "tw:grid-cols-[repeat(2,_minmax(0,_1fr))]", "tw:viewport-1120:grid-cols-[minmax(0,_1fr)]", "tw:[&_>_*:nth-child(1)]:[animation-delay:40ms]", "tw:[&_>_*:nth-child(2)]:[animation-delay:100ms]",
     "tw:[&_>_*:nth-child(3)]:[animation-delay:160ms]", "tw:[&_>_*:nth-child(4)]:[animation-delay:220ms]",
   ].join(" "),
   "section_card_group_drop_zone": [
-    "section-card", "group-drop-zone", "tw:pt-[22px]", "tw:pr-[0]",
+    "section-card", "group-drop-zone", "tw:min-w-0", "tw:pt-[22px]", "tw:pr-[0]",
     "tw:pb-[22px]", "tw:pl-[0]", "tw:border-t-[length:1px]", "tw:[border-top-style:solid]",
     "tw:border-t-[color:var(--line)]", "tw:border-r-[length:0]", "tw:[border-right-style:none]", "tw:border-r-[color:currentColor]",
     "tw:border-b-[length:0]", "tw:[border-bottom-style:none]", "tw:border-b-[color:currentColor]", "tw:border-l-[length:0]",
@@ -26,7 +28,7 @@ export const viewStyles = {
     "tw:mb-[16px]",
   ].join(" "),
   "group_drag_card": [
-    "group-drag-card", "tw:flex", "tw:items-center", "tw:justify-between",
+    "group-drag-card", "tw:flex", "tw:min-w-0", "tw:[&>div]:min-w-0", "tw:[&_strong]:[overflow-wrap:anywhere]", "tw:items-center", "tw:justify-between",
     "tw:gap-y-[12px]", "tw:gap-x-[12px]", "tw:pt-[12px]", "tw:pr-[14px]",
     "tw:pb-[12px]", "tw:pl-[14px]", "tw:border-t-[length:1px]", "tw:[border-top-style:dashed]",
     "tw:border-t-[color:rgba(32,_91,_171,_0.24)]", "tw:border-r-[length:1px]", "tw:[border-right-style:dashed]", "tw:border-r-[color:rgba(32,_91,_171,_0.24)]",
@@ -41,7 +43,7 @@ export const viewStyles = {
     "group-drag-card-dragging", "tw:opacity-[0.44]", "tw:[transform:scale(0.98)]",
   ].join(" "),
   "group_standings": [
-    "group-standings", "tw:grid", "tw:gap-y-[8px]", "tw:gap-x-[8px]",
+    "group-standings", "tw:grid", "tw:min-w-0", "tw:gap-y-[8px]", "tw:gap-x-[8px]",
   ].join(" "),
   "group_results_title": [
     "group-results-title", "tw:mt-[0]", "tw:mr-[0]", "tw:mb-[0]",
@@ -49,18 +51,19 @@ export const viewStyles = {
     "tw:tracking-[0.08em]", "tw:uppercase",
   ].join(" "),
   "group_standings_table": [
-    "group-standings-table", "tw:w-[100%]", "tw:[border-collapse:separate]", "tw:[border-spacing:0]",
+    "group-standings-table", "tw:w-[100%]", "tw:table-fixed", "tw:[&_th:first-child]:w-[40%]", "tw:[border-collapse:separate]", "tw:[border-spacing:0]",
     "tw:[&_th]:pt-[0]", "tw:[&_th]:pr-[10px]", "tw:[&_th]:pb-[10px]", "tw:[&_th]:pl-[10px]",
     "tw:[&_th]:text-[color:var(--muted)]", "tw:[&_th]:text-[0.72rem]", "tw:[&_th]:font-[800]", "tw:[&_th]:tracking-[0.08em]",
-    "tw:[&_th]:text-left", "tw:[&_th]:uppercase", "tw:[&_th]:whitespace-nowrap", "tw:[&_td]:pt-[10px]",
+    "tw:[&_th]:text-left", "tw:[&_th]:uppercase", "tw:[&_th]:whitespace-normal", "tw:[&_td:first-child]:[overflow-wrap:anywhere]", "tw:[&_td]:pt-[10px]",
     "tw:[&_td]:pr-[10px]", "tw:[&_td]:pb-[10px]", "tw:[&_td]:pl-[10px]", "tw:[&_td]:border-t-[length:1px]",
     "tw:[&_td]:[border-top-style:solid]", "tw:[&_td]:border-t-[color:#edf2f7]", "tw:[&_td]:bg-[color:#ffffff]", "tw:[&_td]:[background-image:none]",
     "tw:[&_td]:font-[700]", "tw:[&_td:first-child]:[border-top-left-radius:8px]", "tw:[&_td:first-child]:[border-bottom-left-radius:8px]", "tw:[&_td:last-child]:[border-top-right-radius:8px]",
     "tw:[&_td:last-child]:[border-bottom-right-radius:8px]", "tw:[&_td:not(:first-child)]:text-center", "tw:[&_td_strong]:block", "tw:[&_td_span]:block",
     "tw:[&_td_span]:mt-[3px]", "tw:[&_td_span]:text-[color:var(--muted)]", "tw:[&_td_span]:text-[0.82rem]", "tw:[&_td_span]:font-[600]",
+    "tw:viewport-760:[&_th]:px-[4px]", "tw:viewport-760:[&_td]:px-[4px]",
   ].join(" "),
   "group_results": [
-    "group-results", "tw:grid", "tw:gap-y-[8px]", "tw:gap-x-[8px]",
+    "group-results", "tw:grid", "tw:min-w-0", "tw:gap-y-[8px]", "tw:gap-x-[8px]",
     "tw:mt-[14px]", "tw:pt-[14px]", "tw:border-t-[length:1px]", "tw:[border-top-style:solid]",
     "tw:border-t-[color:var(--line)]",
   ].join(" "),

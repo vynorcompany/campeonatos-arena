@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useFilterMemory } from "@/components/filters/filter-memory";
 import { PaginatedList } from "@/components/ui/list-pagination";
 import { tournamentWorkspace as ui } from "@/components/tournaments/tournament-workspace";
-import type { RankingProfileWithLeaderboard } from "@/lib/services/ranking";
-export function RankingList({ rankings }: {rankings:RankingProfileWithLeaderboard[]}) {
+import type { RankingDirectory } from "@/lib/backend/contracts/ranking-directory";
+export function RankingList({ rankings }: {rankings:RankingDirectory}) {
   const [query,setQuery]=useFilterMemory("rankings:query","");
   const [type,setType]=useFilterMemory("rankings:type","");
   const visible=rankings.filter(r=>(!type||r.type===type)&&matchesSearch(r.name, query));

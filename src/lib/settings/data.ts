@@ -1,0 +1,9 @@
+import { requiredBackendOrigin } from "@/lib/backend/required-origin";
+import 'server-only';
+import { readBackendContract } from '@/lib/backend/http-client';
+import { managementCookieHeader } from '@/lib/backend/management-context-client';
+import { printerSettingsDataSchema, policySettingsDataSchema, privacySettingsDataSchema, deviceSessionsDataSchema } from '@/lib/backend/contracts/arena-settings';
+export async function getPrinterSettings(arenaId: string) { const origin = requiredBackendOrigin(); return readBackendContract(origin, '/api/management/settings/printer', printerSettingsDataSchema, { cookie: (await managementCookieHeader()) ?? '' }, { timeoutMs: 60000 }); }
+export async function getPolicySettings(arenaId: string) { const origin = requiredBackendOrigin(); return readBackendContract(origin, '/api/management/settings/policies', policySettingsDataSchema, { cookie: (await managementCookieHeader()) ?? '' }, { timeoutMs: 60000 }); }
+export async function getPrivacySettings(arenaId: string, q: string) { const origin = requiredBackendOrigin(); const data = await readBackendContract(origin, `/api/management/settings/privacy?${new URLSearchParams({ q })}`, privacySettingsDataSchema, { cookie: (await managementCookieHeader()) ?? '' }, { timeoutMs: 60000 }); return { ...data, requests: data.requests.map(row => ({ ...row, createdAt: new Date(row.createdAt) })) }; }
+export async function getDeviceSessions() { const origin = requiredBackendOrigin(); let data; data = await readBackendContract(origin, '/api/management/devices', deviceSessionsDataSchema, { cookie: (await managementCookieHeader()) ?? '' }, { timeoutMs: 60000 }); return { current: data.currentId ? { id: data.currentId } : null, sessions: data.sessions.map(row => ({ ...row, createdAt: new Date(row.createdAt), lastSeenAt: new Date(row.lastSeenAt), expiresAt: new Date(row.expiresAt) })) }; }

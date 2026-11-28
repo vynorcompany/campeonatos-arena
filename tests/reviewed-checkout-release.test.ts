@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync } from "./helpers/domain-source";
 import { createRequire } from "node:module";
 import vm from "node:vm";
 import test from "node:test";
@@ -25,6 +25,7 @@ function loadAction(tx: unknown, providerStatus: string, arenaId = "arena-a", ex
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, {
     exports,
     require: (name: string) => {
+      if(name==="server-only")return{};
       if (name === "@/lib/payments/mercado-pago-checkout-expiry") return { expireMercadoPagoCheckout: async (...args: any[]) => { reconciliations.push(args); if (!expiryKind) throw new Error("Unexpected expiry reconciliation in legacy fixture"); return { kind: expiryKind }; } };
       if (name === "next/cache") return { revalidatePath: () => { revalidations += 1; } };
       if (name === "@/lib/auth/guards") return { requirePermission: async (key: string) => { permissions.push(key); return { arenaId }; } };
@@ -63,7 +64,7 @@ test("revisão de estornos exige quitação de recebíveis ou gestão de torneio
   assert.deepEqual(action.permissions(), ["finance:receivable:settle", "finance:receivable:settle", "tournaments:manage"]);
   assert.equal(action.providerCalls(), 0);
   for (const file of [
-    "../src/app/(app)/relatorios/[relatorio]/page.tsx",
+    "../src/lib/backend/services/report-workspace.ts",
     "../src/app/(app)/torneios/inscricoes/page.tsx",
     "../src/app/(app)/torneios/[tournamentId]/inscricoes/page.tsx",
   ]) {

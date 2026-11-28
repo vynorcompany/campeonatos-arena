@@ -21,6 +21,9 @@ async function renderLogin(host: string, matched: boolean) {
    findMany: async (args: any) => {calls.directory++;assert.deepEqual(JSON.parse(JSON.stringify(args)),{where:{archivedAt:null,accountStatus:"ACTIVE"},select:{name:true,slug:true},orderBy:{name:"asc"},take:1000});return [{slug:"arena-b",name:"Arena B"}];},
   }}},
  };
+ const branding: any = {};
+ vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../src/lib/backend/services/login-branding.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:branding,require:(name:string)=>mocks[name]??{}});
+ mocks["@/lib/portal/login-branding"]={getLoginBranding:branding.resolveLoginBranding};
  const exports: any = {};
  const source = readFileSync(new URL("../src/app/portal/page.tsx",import.meta.url),"utf8");
  vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:(name:string)=>mocks[name]??{}});

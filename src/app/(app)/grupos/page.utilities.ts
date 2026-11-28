@@ -1,7 +1,7 @@
 import { sharedUtilities } from "@/components/ui/shared.utilities";
 /** Tailwind utilities scoped to this component. Semantic markers support state and DOM queries. */
 export const viewStyles = {
-  "stack_md": sharedUtilities.stackMd,
+  "stack_md": `${sharedUtilities.stackMd} tw:min-w-0 tw:[&>section]:min-w-0`,
   "page_header": sharedUtilities.pageHeader,
   "stack_xs": [
     "stack-xs", "tw:grid", "tw:gap-y-[6px]", "tw:gap-x-[6px]",
@@ -19,5 +19,11 @@ export const viewStyles = {
     "tw:[&_strong]:block", "tw:[&_strong]:mb-[6px]",
   ].join(" "),
   "button_button_primary": sharedUtilities.buttonButtonPrimary,
-  "data_table": sharedUtilities.dataTable,
+  "data_table": [sharedUtilities.dataTable,
+    "tw:viewport-760:[&_thead]:sr-only", "tw:viewport-760:[&_tbody]:grid", "tw:viewport-760:[&_tbody]:gap-3",
+    "tw:viewport-760:[&_tbody_tr]:grid", "tw:viewport-760:[&_tbody_tr]:grid-cols-[repeat(2,minmax(0,1fr))]",
+    "tw:viewport-760:[&_tbody_td]:min-w-0", "tw:viewport-760:[&_tbody_td]:p-2", "tw:viewport-760:[&_tbody_td]:[overflow-wrap:anywhere]",
+    "tw:viewport-760:[&_tbody_td]:before:block", "tw:viewport-760:[&_tbody_td]:before:content-[attr(data-label)]",
+    "tw:viewport-760:[&_tbody_td]:before:text-[0.72rem]", "tw:viewport-760:[&_tbody_td]:before:text-[color:var(--muted)]",
+  ].join(' '),
 } as const;

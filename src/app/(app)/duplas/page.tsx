@@ -9,7 +9,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { SectionCard } from "@/components/section-card";
 import { deleteTournamentPairAction, updateTournamentPairAction, updateTournamentPairPointsAction } from "@/lib/actions/tournament";
 import { requireModuleView } from "@/lib/auth/guards";
-import { getArenaDashboard } from "@/lib/services/tournament";
+import { getTournamentPairsWorkspace } from "@/lib/tournament/preparation-workspace";
 
 type PairsPageProps = {
   searchParams?: Promise<{
@@ -19,8 +19,8 @@ type PairsPageProps = {
 
 export default async function PairsPage(props: PairsPageProps) {
   const searchParams = await props.searchParams;
-  const auth = await requireModuleView("pairs");
-  const { activeTournament, activeTournaments } = await getArenaDashboard(auth.arenaId, searchParams?.tournamentId);
+  await requireModuleView("pairs");
+  const { activeTournament, activeTournaments } = await getTournamentPairsWorkspace(searchParams?.tournamentId);
   const pairedPlayerIds = new Set(
     activeTournament?.pairs.flatMap((pair) => pair.players.map((player) => player.playerId)) ?? []
   );
@@ -68,7 +68,7 @@ export default async function PairsPage(props: PairsPageProps) {
               </Link>
             </div>
 
-            {!activeTournament.entries.length && activeTournament.publicRegistrations.length ? (
+            {!activeTournament.entries.length && activeTournament.publicRegistrationCount ? (
               <div className={viewStyles.form_hint_box}>
                 <strong>Fluxo por inscrição pública detectado</strong>
                 <p className={viewStyles.muted}>
@@ -120,8 +120,8 @@ export default async function PairsPage(props: PairsPageProps) {
 
                     return (
                       <tr key={pair.id}>
-                        <td>#{index + 1}</td>
-                        <td>
+                        <td data-label="Número">#{index + 1}</td>
+                        <td data-label="Dupla">
                           <PlayerPhotoStack players={pair.players} />
                           <form action={updateTournamentPairAction} className={viewStyles.inline_pair_edit}>
                             <input type="hidden" name="pairId" value={pair.id} />
@@ -151,15 +151,15 @@ export default async function PairsPage(props: PairsPageProps) {
                             <SubmitButton label="Salvar" pendingLabel="Salvando..." className={viewStyles.button} />
                           </form>
                         </td>
-                        <td>
+                        <td data-label="Pontuação total">
                           <form action={updateTournamentPairPointsAction} className={viewStyles.inline_form}>
                             <input type="hidden" name="pairId" value={pair.id} />
                             <input name="totalPoints" type="number" min="0" defaultValue={pair.totalPoints} aria-label={`Pontuação da dupla ${pair.name}`} />
                             <SubmitButton label="Salvar" pendingLabel="..." className={viewStyles.button} />
                           </form>
                         </td>
-                        <td>{pair.group?.name ?? "A definir"}</td>
-                        <td>
+                        <td data-label="Grupo">{pair.group?.name ?? "A definir"}</td>
+                        <td data-label="Ações">
                           <SafeActionForm
                             action={deleteTournamentPairAction}
                             confirmKeyword="EXCLUIR"

@@ -1,48 +1,13 @@
-const { createHash, randomUUID } = require('node:crypto');
+const { randomUUID } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { AsyncLocalStorage } = require('node:async_hooks');
-const requestContext = globalThis[Symbol.for('arena.http-audit.context')] ||= new AsyncLocalStorage();
-
-const digest = value => createHash('sha256').update(value).digest('hex');
-function cookiesOf(value) {
-  const values = new Map();
-  for (const part of String(value || '').split(';')) {
-    const at = part.indexOf('=');
-    if (at > 0) { try { values.set(part.slice(0, at).trim(), decodeURIComponent(part.slice(at + 1).trim())); } catch {} }
-  }
-  return values;
-}
-function requestUrl(req) {
-  try { return new URL(req.url || '/', 'http://audit.invalid'); }
-  catch { return new URL('/invalid-request', 'http://audit.invalid'); }
-}
-function shouldAudit(req) {
-  const path = requestUrl(req).pathname;
-  return !path.startsWith('/_next/') && path !== '/api/health' && path !== '/favicon.ico' &&
-    req.headers['next-router-prefetch'] !== '1' && req.headers.purpose !== 'prefetch';
-}
-function operationOf(req, manifest) {
-  const reference = String(req.headers['next-action'] || '');
-  if (reference && Object.hasOwn(manifest.node || {}, reference)) return `ACTION:${manifest.node[reference].exportedName}`;
-  const path = requestUrl(req).pathname;
-  return path.startsWith('/api/') ? `API:${req.method || 'GET'}` : req.method === 'GET' ? 'PAGE_VIEW' : `REQUEST:${req.method || 'POST'}`;
-}
+const { digest, cookiesOf, requestUrl, shouldAudit, operationOf, publicArenaSlug, requestContext } = require('./lib/http-audit-context.cjs');
 async function scoped(db, arenaId, operation, requestId) {
   return db.$transaction(async tx => {
     await tx.$executeRaw`SELECT set_config('app.arena_id', ${arenaId || ''}, true)`;
     if (requestId) await tx.$executeRaw`SELECT set_config('app.audit_request_id', ${requestId}, true)`;
     return operation(tx);
   });
-}
-function publicArenaSlug(url) {
-  const segments = url.pathname.split('/').filter(Boolean);
-  const queryArena = url.searchParams.get('arena');
-  if (queryArena) return queryArena;
-  const value = (['classificacao', 'reservar', 'checkin'].includes(segments[0]) ? segments[1] :
-      segments[0] === 'api' && ['reservar', 'checkin'].includes(segments[1]) ? segments[2] :
-      segments[1] === 'portaldoatleta' ? segments[0] : null);
-  try { return value ? decodeURIComponent(value) : null; } catch { return null; }
 }
 async function resolveActor(db, req, source = process.env, responseCookies = [], publicAction = false, authDb = db) {
   const cookies = cookiesOf(req.headers.cookie);
@@ -52,7 +17,7 @@ async function resolveActor(db, req, source = process.env, responseCookies = [],
   }
   const now = new Date();
   const url = requestUrl(req);
-  const publicRoute = publicAction || /^\/(?:home|portal|classificacao|reservar|checkin)(?:\/|$)/.test(url.pathname) || /^\/[^/]+\/portaldoatleta(?:\/|$)/.test(url.pathname) || /^\/api\/(?:reservar|checkin)(?:\/|$)/.test(url.pathname);
+  const publicRoute = publicAction || url.pathname === "/api/public/registrations" || /^\/(?:home|portal|classificacao|reservar|checkin)(?:\/|$)/.test(url.pathname) || /^\/[^/]+\/portaldoatleta(?:\/|$)/.test(url.pathname) || /^\/api\/(?:portal|reservar|checkin)(?:\/|$)/.test(url.pathname);
   const agentRoute = url.pathname.startsWith('/api/agents/');
   if (url.pathname === '/api/jobs/recovery-monitor' && source.RECOVERY_MONITOR_SECRET?.length >= 32 && req.headers.authorization === `Bearer ${source.RECOVERY_MONITOR_SECRET}`) return { arenaId: null, actorId: 'SYSTEM:RECOVERY', actorName: 'Monitor de recuperação' };
   if (url.pathname.startsWith('/api/jobs/') && source.CRON_SECRET &&
@@ -103,8 +68,14 @@ async function resolveActor(db, req, source = process.env, responseCookies = [],
   return { arenaId: publicArena?.id || null, actorId: 'ANONYMOUS', actorName: 'Não autenticado' };
 }
 
+// Never log driver messages, SQL, connection strings, bodies or request tokens.
+function auditFailure(error, stage) {
+  const names = new Set(['Error', 'PrismaClientKnownRequestError', 'PrismaClientUnknownRequestError', 'PrismaClientInitializationError', 'PrismaClientRustPanicError', 'PrismaClientValidationError', 'TimeoutError', 'AbortError']);
+  return { stage: stage === 'REQUESTED' ? 'REQUESTED' : 'COMPLETION', name: names.has(error?.name) ? error.name : 'Error', ...(typeof error?.code === 'string' && /^P\d{4}$/.test(error.code) ? { code: error.code } : {}) };
+}
+
 /** Audit every application request centrally, without inspecting its body or query string. */
-function createAuditedHandler(handle, { db, authDb = db, manifest = {}, source = process.env, onError = () => console.error('Falha ao atualizar o registro de auditoria da requisição.') }) {
+function createAuditedHandler(handle, { db, authDb = db, manifest = {}, source = process.env, onError = failure => console.error('Falha ao atualizar o registro de auditoria da requisição.', failure) }) {
   return async (req, res) => {
     if (!shouldAudit(req)) return handle(req, res);
     const id = randomUUID();
@@ -117,11 +88,11 @@ function createAuditedHandler(handle, { db, authDb = db, manifest = {}, source =
     try {
       actor = await resolveActor(db, req, source, [], publicAction, authDb);
       await scoped(db, actor.arenaId, tx => tx.auditEvent.create({ data: { id, ...actor, action: operationOf(req, manifest), entityId: id, details } }), id);
-    } catch {
+    } catch (error) {
       res.statusCode = 503;
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
       res.end('Não foi possível registrar a solicitação. Tente novamente.');
-      onError();
+      onError(auditFailure(error, 'REQUESTED'));
       return;
     }
     const scope = { arenaIds: new Set(), requestId: id, ...actor };
@@ -138,7 +109,7 @@ function createAuditedHandler(handle, { db, authDb = db, manifest = {}, source =
         const targetArenaId = identified.arenaId || (!agencyRequest && observed.length === 1 ? observed[0] : null);
         const attribution = !actor.arenaId ? { ...identified, arenaId: targetArenaId } : { actorId: identified.actorId, actorName: identified.actorName };
         await scoped(db, identified.arenaId, tx => tx.auditEvent.update({ where: { id }, data: { ...attribution, details: { ...details, stage: aborted ? 'INTERRUPTED' : 'RESPONDED', affectedArenaCount: observed.length, statusCode: res.statusCode, elapsedMs: Date.now() - started, attachment: /attachment/i.test(String(res.getHeader('content-disposition') || '')) } } }), id);
-      } catch { onError(); }
+      } catch (error) { onError(auditFailure(error, 'COMPLETION')); }
     };
     res.once('finish', () => { void complete(false); });
     res.once('close', () => { if (!res.writableFinished) void complete(true); });
@@ -153,11 +124,22 @@ function createAuditedHandler(handle, { db, authDb = db, manifest = {}, source =
     }
   };
 }
-function productionAuditHandler(handle, rootDir) {
+function productionAuditDatabases() {
+  const registry = Symbol.for('arena.http-audit.databases');
+  if (globalThis[registry]) return globalThis[registry];
+  try {
+    const operational = new URL(process.env.APP_DATABASE_URL || '');
+    const identity = new URL(process.env.AUTH_DATABASE_URL || '');
+    if (!['postgres:', 'postgresql:'].includes(operational.protocol) || decodeURIComponent(operational.username) !== 'arena_runtime' || !['postgres:', 'postgresql:'].includes(identity.protocol) || decodeURIComponent(identity.username) !== 'arena_auth') throw Error();
+  } catch { throw Error('A auditoria exige conexões restritas de operação e autenticação.'); }
   const { PrismaClient } = require('@prisma/client');
-  const db = new PrismaClient({ datasources: { db: { url: process.env.APP_DATABASE_URL || process.env.DATABASE_URL } } });
+  const db = new PrismaClient({ datasources: { db: { url: process.env.APP_DATABASE_URL } } });
+  const authDb = new PrismaClient({ datasources: { db: { url: process.env.AUTH_DATABASE_URL } } });
+  return globalThis[registry] = { db, authDb };
+}
+function productionAuditHandler(handle, rootDir) {
+  const { db, authDb } = productionAuditDatabases();
   const manifest = JSON.parse(readFileSync(join(rootDir, '.next/server/server-reference-manifest.json'), 'utf8'));
-  const authDb = process.env.AUTH_DATABASE_URL ? new PrismaClient({ datasources: { db: { url: process.env.AUTH_DATABASE_URL } } }) : db;
   return createAuditedHandler(handle, { db, authDb, manifest });
 }
-module.exports = { cookiesOf, shouldAudit, operationOf, resolveActor, createAuditedHandler, productionAuditHandler };
+module.exports = { scoped, auditFailure, cookiesOf, shouldAudit, operationOf, resolveActor, createAuditedHandler, productionAuditDatabases, productionAuditHandler };
