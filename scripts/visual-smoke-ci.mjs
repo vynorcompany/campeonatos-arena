@@ -893,7 +893,7 @@ async function main() {
     const portalContrastSelectors = {
       avisos: ['section[aria-label="Avisos"] [aria-live="polite"]'],
       super12: [".super12-empty strong", ".super12-empty p"],
-      reservas: ['section[aria-label="Reservas do atleta"] article h2', 'section[aria-label="Reservas do atleta"] article > p', 'section[aria-label="Reservas do atleta"] article > div:first-child > span'],
+      reservas: ['section[aria-label="Reservas do atleta"] [data-reservation-court]', 'section[aria-label="Reservas do atleta"] [data-reservation-time]', 'section[aria-label="Reservas do atleta"] [data-reservation-status]'],
       perfil: [
         'section[aria-label="Dados do perfil"] header label',
         'section[aria-label="Dados do perfil"] fieldset legend',

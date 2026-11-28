@@ -87,7 +87,7 @@ export function AthletePortalNotifications({ arenaSlug, notifications }: { arena
         if (result?.error) { setItems(current => current.map(item => ids.has(item.id) ? { ...item, isRead: false } : item)); setError(result.error); return; }
         if (!seenOnOpen) setTab("read");
         if (!seenOnOpen) setNotice("Notificações marcadas como lidas. Pendências financeiras continuam disponíveis em Finanças.");
-        router.refresh();
+        if (!seenOnOpen) router.refresh();
       } catch { setItems(current => current.map(item => ids.has(item.id) ? { ...item, isRead: false } : item)); setError("Não foi possível salvar a leitura. Tente novamente."); }
     });
   };
