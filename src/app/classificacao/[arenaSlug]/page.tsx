@@ -1,3 +1,4 @@
+import { getPortalReservations } from "@/lib/services/portal-reservations";
 import { arenaBookingPath } from "@/lib/arena-booking-path";
 import { notFound, redirect } from "next/navigation";
 import { PublicClientAuthForm } from "@/components/public-client-auth-form";
@@ -53,8 +54,8 @@ export default async function PublicStandingsPage(
     notFound();
   }
 
-  const needsPortalData = section === "leagues" || section === "reservations" || section === "lessons" || section === "classes" || section === "teacher";
-  const [portal, home, finance, comandas, radar, super12, notifications] = currentClient ? await Promise.all([
+  const needsPortalData = section === "leagues" || section === "lessons" || section === "classes" || section === "teacher";
+  const [portal, home, finance, comandas, radar, super12, notifications, reservations] = currentClient ? await Promise.all([
     needsPortalData && !isSuper12 ? getPublicLeaguePortal(params.arenaSlug, currentClient.playerId, searchParams?.leagueCategory) : null,
     section === "home" || section === "announcements" ? getPublicClientHome(params.arenaSlug, currentClient.playerId) : null,
     section === "finance" || section === "profile" ? getPublicClientFinance(params.arenaSlug, currentClient.playerId) : null,
@@ -62,9 +63,10 @@ export default async function PublicStandingsPage(
     section === "radar" ? getPublicDoublesRadar(params.arenaSlug, currentClient.playerId, { gender: searchParams?.radarGender, category: searchParams?.radarCategory, athleteId: searchParams?.athlete }) : null,
     isSuper12 ? getPublicSuper12(params.arenaSlug, currentClient.playerId, searchParams?.super12) : null,
     getAthletePortalNotifications(params.arenaSlug, currentClient.playerId),
-  ]) : [null, null, null, null, null, null, []];
+    section === "reservations" ? getPortalReservations(params.arenaSlug) : [],
+  ]) : [null, null, null, null, null, null, [], []];
   const leagueTab = searchParams?.leagueTab === "pairs" || searchParams?.leagueTab === "ranking" || searchParams?.leagueTab === "rules" || searchParams?.leagueTab === "prizes" ? searchParams.leagueTab : "games";
   const authReturnTo = section === "booking" ? `${arenaBookingPath(params.arenaSlug)}${searchParams?.data ? `?data=${encodeURIComponent(searchParams.data)}` : ""}` : `/classificacao/${encodeURIComponent(params.arenaSlug)}?section=${section}${searchParams?.data ? `&data=${encodeURIComponent(searchParams.data)}` : ""}`;
   const bookingAuthReturnTo = section === "booking" && searchParams?.match ? `${authReturnTo}${authReturnTo.includes("?") ? "&" : "?"}match=${encodeURIComponent(searchParams.match)}` : authReturnTo;
-  return <PublicStandings data={data} arena={arena} currentClient={currentClient} athleteArenas={athleteIdentity?.arenas ?? []} portal={portal} home={home} finance={finance} comandas={comandas} radar={radar} radarGender={searchParams?.radarGender} radarCategory={searchParams?.radarCategory} super12={super12} notifications={notifications} eventTab={searchParams?.eventTab === "super12" ? "super12" : searchParams?.eventTab === "radar" ? "radar" : "leagues"} eventRadarView={searchParams?.eventRadarView === "all" ? "all" : "region"} super12Id={searchParams?.super12} financeTab={searchParams?.financeTab === "history" ? "history" : "upcoming"} section={section} directBooking={directBooking} leagueTab={leagueTab} leagueCategoryId={searchParams?.leagueCategory} bookingDate={searchParams?.data} bookingMatchId={searchParams?.match} weekday={searchParams?.weekday} authForm={<PublicClientAuthForm arenaSlug={params.arenaSlug} returnTo={bookingAuthReturnTo} />} />;
+  return <PublicStandings data={data} arena={arena} currentClient={currentClient} athleteArenas={athleteIdentity?.arenas ?? []} portal={portal} reservations={reservations} home={home} finance={finance} comandas={comandas} radar={radar} radarGender={searchParams?.radarGender} radarCategory={searchParams?.radarCategory} super12={super12} notifications={notifications} eventTab={searchParams?.eventTab === "super12" ? "super12" : searchParams?.eventTab === "radar" ? "radar" : "leagues"} eventRadarView={searchParams?.eventRadarView === "all" ? "all" : "region"} super12Id={searchParams?.super12} financeTab={searchParams?.financeTab === "history" ? "history" : "upcoming"} section={section} directBooking={directBooking} leagueTab={leagueTab} leagueCategoryId={searchParams?.leagueCategory} bookingDate={searchParams?.data} bookingMatchId={searchParams?.match} weekday={searchParams?.weekday} authForm={<PublicClientAuthForm arenaSlug={params.arenaSlug} returnTo={bookingAuthReturnTo} />} />;
 }

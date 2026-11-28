@@ -17,3 +17,9 @@ export async function startPublicCourtBookingPaymentAction(form: FormData) {
   if (!outcome.result || !("checkoutUrl" in outcome.result)) throw new Error("Não foi possível abrir o pagamento escolhido.");
   return { checkoutUrl: outcome.result.checkoutUrl };
 }
+
+export async function cancelPortalReservationAction(form: FormData) {
+  const outcome = await runPublicCourtBookingMutation("cancelReservation", form);
+  if (outcome.error) return { error: outcome.error };
+  return { ok: true };
+}

@@ -35,6 +35,20 @@ export async function assertPublicCourtBookingSmoke(db, origin) {
   const forbiddenPayment=await post('payment',{arenaSlug:foreign.slug,occurrenceId,method:'PIX'});assert.equal(forbiddenPayment.status,401);
   const canceled=await post('cancel',{arenaSlug:arena.slug,occurrenceId});assert.equal(canceled.status,200,await canceled.clone().text());assert.deepEqual(await canceled.json(),{error:null,result:null});assert.equal((await db.scheduleOccurrence.findUniqueOrThrow({where:{id:occurrenceId}})).status,'CANCELED');
   const afterCancel=await(await view()).json();assert.equal(afterCancel.pendingReservation,null);assert.ok(afterCancel.courts[0].slots.some(slot=>slot.label==='10:00'));
+  const reservations=(slug=arena.slug,requestCookie=cookie,extra='')=>fetch(`${origin}/api/portal/reservations?arenaSlug=${slug}${extra}`,{headers:{cookie:requestCookie},redirect:'manual'});
+  assert.equal((await reservations(arena.slug,'')).status,401);
+  assert.equal((await reservations(foreign.slug)).status,401);
+  assert.equal((await reservations(arena.slug,cookie,'&playerId=forged')).status,400);
+  assert.equal((await reservations(arena.slug,cookie,'&arenaSlug=other')).status,400);
+  const future=await db.scheduleOccurrence.create({data:{arenaId:arena.id,sourceType:'BOOKING',status:'SCHEDULED',title:'Future owned booking',responsiblePlayerId:player.id,startsAt:new Date('2040-01-03T10:00:00'),endsAt:new Date('2040-01-03T11:00:00'),occurrenceCourts:{create:{courtId:court.id}},participants:{create:{playerId:player.id,amountCents:1000}}}});
+  const paid=await db.financialEntry.create({data:{arenaId:arena.id,type:'REVENUE',category:'Reserva',description:'Synthetic paid reservation',amountCents:1000,status:'PAID',source:'SCHEDULE_BOOKING',externalReference:future.id,paidAt:new Date()}});
+  const listResponse=await reservations();assert.equal(listResponse.status,200);assert.equal(listResponse.headers.get('cache-control'),'private, no-store');const list=await listResponse.json();assert.equal(list.length,1);assert.equal(list[0].id,future.id);assert.equal(list[0].status,'Confirmada');assert.equal(list[0].canCancel,true);assert.equal(JSON.stringify(list).includes('Private other'),false);
+  assert.equal((await post('cancelReservation',{arenaSlug:arena.slug,occurrenceId:privateBooking.id})).status,400);
+  assert.equal((await db.scheduleOccurrence.findUniqueOrThrow({where:{id:privateBooking.id}})).status,'SCHEDULED');
+  const cancelledFuture=await post('cancelReservation',{arenaSlug:arena.slug,occurrenceId:future.id});assert.equal(cancelledFuture.status,200,await cancelledFuture.clone().text());
+  assert.equal((await db.scheduleOccurrence.findUniqueOrThrow({where:{id:future.id}})).status,'CANCELED');assert.equal((await db.financialEntry.findUniqueOrThrow({where:{id:paid.id}})).status,'PAID');
+  assert.equal((await db.auditEvent.findFirstOrThrow({where:{arenaId:arena.id,entityId:future.id,action:'booking.canceled'}})).actorId,player.id);
+  assert.equal((await post('cancelReservation',{arenaSlug:arena.slug,occurrenceId:future.id})).status,400);assert.deepEqual(await(await reservations()).json(),[]);
   await db.arena.update({where:{id:arena.id},data:{archivedAt:new Date()}});assert.equal((await view()).status,404);
   console.log('Public booking HTTP: minimal authenticated availability, no other-athlete/profile data, service occupancy, athlete-derived scope/actor, strict Origin/payload, concurrent reservation, price, pending state and customer cancellation passed.');
  } finally {const ids=arenas.map(row=>row.id);await db.scheduleOccurrence.deleteMany({where:{arenaId:{in:ids}}});await db.financialEntry.deleteMany({where:{arenaId:{in:ids}}});await db.auditEvent.deleteMany({where:{arenaId:{in:ids}}});await db.arena.deleteMany({where:{id:{in:ids},slug:{startsWith:'public-booking-'}}});}
