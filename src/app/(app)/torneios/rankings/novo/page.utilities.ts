@@ -4,5 +4,5 @@ import { sharedUtilities } from "@/components/ui/shared.utilities";
 export const viewStyles = {
   "stack_md": sharedUtilities.stackMd,
   "page_header": sharedUtilities.pageHeader,
-  "button": (sharedUtilities.button) + " " + managementControls.secondary,
+  "button": managementControls.secondary,
 } as const;
