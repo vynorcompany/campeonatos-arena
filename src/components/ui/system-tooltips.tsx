@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
+import { tooltipConstraints, tooltipPosition } from "./tooltip-position";
+
 type Tooltip = { element: HTMLElement; text: string };
 type Position = { left: number; top: number; maxWidth: number; maxHeight: number };
 
@@ -149,16 +151,13 @@ export function SystemTooltips() {
 
   useLayoutEffect(() => {
     if (!tooltip || !tipRef.current) return;
-    const margin = 8;
-    const maxWidth = Math.max(1, Math.min(320, window.innerWidth - margin * 2));
-    const maxHeight = Math.max(1, window.innerHeight - margin * 2);
-    const rect = tooltip.element.getBoundingClientRect();
-    const tip = tipRef.current.getBoundingClientRect();
-    const width = Math.min(tip.width, maxWidth);
-    const height = Math.min(tip.height, maxHeight);
-    const below = rect.bottom + margin;
-    const top = below + height <= window.innerHeight - margin ? below : Math.max(margin, rect.top - height - margin);
-    setPosition({ left: Math.max(margin, Math.min(rect.left + (rect.width - width) / 2, window.innerWidth - width - margin)), top, maxWidth, maxHeight });
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const zoom = (Number.parseFloat(getComputedStyle(document.documentElement).zoom) || 1) * (Number.parseFloat(getComputedStyle(document.body).zoom) || 1);
+    const { maxWidth, maxHeight } = tooltipConstraints(viewport, zoom);
+    // Apply bounds before measuring: a previous tooltip may have wrapped differently.
+    tipRef.current.style.maxWidth = `${maxWidth}px`;
+    tipRef.current.style.maxHeight = `${maxHeight}px`;
+    setPosition(tooltipPosition(tooltip.element.getBoundingClientRect(), tipRef.current.getBoundingClientRect(), viewport, zoom));
   }, [tooltip]);
 
   if (!tooltip) return null;
