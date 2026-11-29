@@ -544,16 +544,22 @@ async function main() {
     for (const viewport of viewports) {
       await visit(`/agenda?data=${pendingAgendaDate}`, viewport, arenaA.id, `${viewport.name}-agenda-status`);
       const timelineGeometry = await send("Runtime.evaluate", { expression: `(() => {
+        const grid = document.querySelector('.daily-court-grid-scroll');
+        const strip = document.querySelector('.agenda-date-strip');
+        const frame = grid?.getBoundingClientRect(), dateFrame = strip?.getBoundingClientRect();
+        const times = [...document.querySelectorAll('.daily-court-grid .agenda-slot-time')];
+        const layout = Boolean(frame && dateFrame) && Math.abs(frame.left - dateFrame.left) < 2 && Math.abs(frame.right - dateFrame.right) < 2 && Math.abs(frame.bottom - (innerHeight - 16)) < 3;
+        const timeBlocks = times.length > 0 && times.every(time => getComputedStyle(time).backgroundColor !== 'rgba(0, 0, 0, 0)');
         const rulers = document.querySelectorAll('.agenda-time-ruler');
         const marks = [...document.querySelectorAll('[data-hour-minute]')];
         const minutes = marks.map(mark => Number(mark.dataset.hourMinute));
         const booking = document.getElementById('reserva-goal-agenda-payment-status');
         const start = marks.find(mark => Number(mark.dataset.hourMinute) === 720);
         const next = marks.find(mark => Number(mark.dataset.hourMinute) === 780);
-        return { rulers: rulers.length, hourly: minutes.length > 0 && minutes.every(minute => minute % 60 === 0) && new Set(minutes).size === minutes.length,
+        return { layout, timeBlocks, rulers: rulers.length, hourly: minutes.length > 0 && minutes.every(minute => minute % 60 === 0) && new Set(minutes).size === minutes.length,
           aligned: Boolean(booking && start && next) && Math.abs(booking.getBoundingClientRect().top - start.getBoundingClientRect().top) < 2 && Math.abs(booking.getBoundingClientRect().height * 2 - (next.getBoundingClientRect().top - start.getBoundingClientRect().top)) < 2 };
       })()`, returnByValue: true });
-      if (timelineGeometry.result.value?.rulers !== 1 || !timelineGeometry.result.value?.hourly || !timelineGeometry.result.value?.aligned) throw new Error(`${viewport.name}: régua única ou proporção dos horários incorreta: ${JSON.stringify(timelineGeometry.result.value)}`);
+      if (!timelineGeometry.result.value?.layout || !timelineGeometry.result.value?.timeBlocks || timelineGeometry.result.value?.rulers !== 1 || !timelineGeometry.result.value?.hourly || !timelineGeometry.result.value?.aligned) throw new Error(`${viewport.name}: régua única ou proporção dos horários incorreta: ${JSON.stringify(timelineGeometry.result.value)}`);
       for (const mode of viewport.name === "desktop" ? ["fit", "detail"] : ["detail"]) {
         const result = await send("Runtime.evaluate", { expression: `(${JSON.stringify(pendingAgendaCases)}).map(item => {
           const cell = document.getElementById('reserva-' + item.id), label = cell?.querySelector('.agenda-pending-confirmation');

@@ -70,7 +70,7 @@ export const viewStyles = {
   "sidebar_settings_menu": "sidebar-settings-menu tw:border-0 tw:border-t tw:border-solid tw:border-white/10 tw:pt-3",
   "sidebar_settings_link": "sidebar-settings-link tw:flex tw:items-center tw:gap-3 tw:rounded-lg tw:px-3 tw:py-2.5 tw:text-sm tw:font-medium tw:text-white/85 tw:no-underline tw:hover:bg-white/10 tw:focus-visible:outline-2 tw:focus-visible:outline-white/70",
   "app_main": [
-    "app-main", "tw:pt-[clamp(16px,_1.5vw,_24px)]", "tw:viewport-760:pt-[18px]", "tw:viewport-720:pt-[16px]",
+    "app-main", "tw:[&:has(.agenda-page)]:pb-0", "tw:pt-[clamp(16px,_1.5vw,_24px)]", "tw:viewport-760:pt-[18px]", "tw:viewport-720:pt-[16px]",
     "tw:pr-[clamp(16px,_1.5vw,_24px)]", "tw:viewport-760:pr-[18px]", "tw:viewport-720:pr-[16px]", "tw:pb-[clamp(16px,_1.5vw,_24px)]",
     "tw:viewport-760:pb-[18px]", "tw:viewport-720:pb-[16px]", "tw:pl-[clamp(16px,_1.5vw,_24px)]", "tw:viewport-760:pl-[18px]",
     "tw:viewport-720:pl-[16px]", "tw:min-w-[0]", "tw:bg-[color:#ffffff]", "tw:[background-image:none]",
@@ -84,7 +84,7 @@ export const viewStyles = {
     "tw:viewport-720:[&:has(.whatsapp-page)]:overflow-hidden",
   ].join(" "),
   "content_shell": [
-    "content-shell", "tw:w-[100%]", "tw:max-w-[none]", "tw:mt-[0]",
+    "content-shell", "tw:[&:has(.agenda-page)]:min-h-0", "tw:w-[100%]", "tw:max-w-[none]", "tw:mt-[0]",
     "tw:mr-[0]", "tw:mb-[0]", "tw:ml-[0]", "tw:min-h-[calc(var(--workspace-viewport-height,100vh)_-_32px)]",
     "tw:[&:has(.commands-page)]:min-h-[var(--workspace-viewport-height,100vh)]", "tw:[&:has(.commands-page)]:pt-[20px]", "tw:viewport-760:[&:has(.commands-page)]:pt-[16px]", "tw:[&:has(.commands-page)]:pr-[30px]",
     "tw:viewport-760:[&:has(.commands-page)]:pr-[13px]", "tw:[&:has(.commands-page)]:pb-[34px]", "tw:viewport-760:[&:has(.commands-page)]:pb-[26px]", "tw:[&:has(.commands-page)]:pl-[30px]",

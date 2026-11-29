@@ -3,7 +3,7 @@ export const viewStyles = {
   "agenda_page": [
     "agenda-page", "tw:grid", "tw:gap-y-[12px]", "tw:gap-x-[12px]",
     "tw:min-w-[0]", "tw:w-[100%]", "tw:max-w-[none]", "tw:pt-[4px]",
-    "tw:pr-[18px]", "tw:pb-[28px]", "tw:pl-[18px]", "tw:viewport-700:pr-[0]", "tw:viewport-700:pl-[0]",
+    "tw:pr-[18px]", "tw:pb-0", "tw:pl-[18px]", "tw:viewport-700:pr-[0]", "tw:viewport-700:pl-[0]",
   ].join(" "),
   "agenda_date_strip": [
     "agenda-date-strip", "tw:sticky", "tw:top-0", "tw:z-[25]", "tw:self-start", "tw:viewport-760:top-14", "tw:flex", "tw:items-stretch", "tw:gap-y-[6px]",
