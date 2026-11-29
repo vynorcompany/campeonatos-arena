@@ -12,7 +12,7 @@ export async function resolveAgendaAvailability(arenaId: string, input: { date: 
   agendaAvailabilityInputSchema.parse(input);
   const { start, end } = range(input.date);
   return withArenaTransaction(arenaId, async tx => {
-    const court = await tx.court.findFirst({ where: { id: input.courtId, arenaId, active: true }, select: { id: true, onlineSlotMinutes: true, dateAvailability: true, weeklyRules: { select: { weekday: true, startsAtMinute: true, endsAtMinute: true, priceCents: true, available: true } } } });
+    const court = await tx.court.findFirst({ where: { id: input.courtId, arenaId, active: true, reservationsEnabled: true }, select: { id: true, onlineSlotMinutes: true, dateAvailability: true, weeklyRules: { select: { weekday: true, startsAtMinute: true, endsAtMinute: true, priceCents: true, available: true } } } });
     if (!court) return null;
     if (input.occurrenceId && !await tx.scheduleOccurrence.findFirst({ where: { id: input.occurrenceId, arenaId, ...activeCourtOccurrenceWhere() }, select: { id: true } })) return null;
     const occurrences = await tx.scheduleOccurrence.findMany({ where: { arenaId, id: input.occurrenceId ? { not: input.occurrenceId } : undefined, ...activeCourtOccurrenceWhere(), startsAt: { lt: end }, endsAt: { gt: start }, occurrenceCourts: { some: { courtId: court.id } } }, select: { startsAt: true, endsAt: true } });

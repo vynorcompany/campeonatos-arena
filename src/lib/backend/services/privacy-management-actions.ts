@@ -1,3 +1,4 @@
+import { canManageAccountGovernance } from "@/lib/auth/account-governance";
 import "server-only";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth/guards";
@@ -7,6 +8,7 @@ import { releaseRetainedContact } from "@/lib/legal/contact-review";
 
 export async function releaseRetainedContactAction(form: FormData) {
   const auth = await requirePermission("arena:settings");
+  if (!canManageAccountGovernance(auth)) return { error: "Esta configuração é exclusiva da administração central da Vynor." };
   if (!canPerformPermission("finance:settings:manage", auth.arenaRole, auth.systemRole, auth.editPermissions)) return { error: "A liberação requer permissão de configurações financeiras." };
   const parsed = z.object({ referenceId: z.string().min(1).max(100), reason: z.string().trim().min(20, "Registre a verificação e o motivo da liberação.").max(1000) }).safeParse({ referenceId: form.get("referenceId"), reason: form.get("reason") });
   if (!parsed.success || form.get("confirmRelease") !== "on") return { error: "Informe a verificação e confirme que a liberação não transfere débitos nem altera o histórico." };
@@ -16,6 +18,7 @@ export async function releaseRetainedContactAction(form: FormData) {
 
 export async function respondPrivacyRequestAction(form: FormData) {
   const auth = await requirePermission("arena:settings");
+  if (!canManageAccountGovernance(auth)) return { error: "Esta configuração é exclusiva da administração central da Vynor." };
   const parsed = z.object({ requestId: z.string().min(1).max(100), response: z.string().trim().min(20, "Explique o atendimento e a eventual conservação de dados.").max(6000) }).safeParse({ requestId: form.get("requestId"), response: form.get("response") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Revise a resposta." };
   const result = await withArenaTransaction(auth.arenaId, async tx => {

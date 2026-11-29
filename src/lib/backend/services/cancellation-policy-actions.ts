@@ -1,3 +1,4 @@
+import { canManageAccountGovernance } from "@/lib/auth/account-governance";
 import "server-only";
 import { requirePermission } from "@/lib/auth/guards";
 import { withArenaTransaction } from "@/lib/rls";
@@ -5,6 +6,7 @@ import { cancellationPolicySchema } from "@/lib/legal/cancellation-policy";
 
 export async function saveCancellationPolicyAction(form: FormData) {
   const auth = await requirePermission("arena:settings");
+  if (!canManageAccountGovernance(auth)) return { error: "Esta configuração é exclusiva da administração central da Vynor." };
   const parsed = cancellationPolicySchema.safeParse({ cancellationPolicy: form.get("cancellationPolicy") ?? "", cancellationPolicyPublished: form.get("cancellationPolicyPublished") === "on" });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Revise a política." };
   await withArenaTransaction(auth.arenaId, async tx => {

@@ -34,6 +34,7 @@ export async function createPublicCourtBookingAction(formData: FormData): Promis
   const endsAtMinute = endsAt.getHours() * 60 + endsAt.getMinutes();
   const court = await arenaDatabase(arena.id).court.findFirst({ where: { id: parsed.data.courtId, arenaId: arena.id, active: true }, include: { weeklyRules: true } });
   if (!court) throw new Error("Quadra não encontrada.");
+  if (!court.reservationsEnabled) throw new Error("As reservas desta quadra estão pausadas temporariamente.");
 
   if (!isCourtBookingStartOnGrid(startsAtMinute, arena.scheduleStartMinute, arena.scheduleEndMinute, court.onlineSlotMinutes)) throw new Error("Este horário não pertence à grade de reservas da quadra.");
   if (parsed.data.durationMinutes % court.onlineSlotMinutes !== 0) throw new Error("A duração deve respeitar o intervalo configurado para a quadra.");
@@ -44,8 +45,8 @@ export async function createPublicCourtBookingAction(formData: FormData): Promis
   try {
     onlineBooking = await withArenaTransaction(arena.id, async (tx) => {
       // Serializa reservas da mesma quadra antes de consultar a disponibilidade.
-      const lockedCourt = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Court" WHERE "id" = ${court.id} AND "arenaId" = ${arena.id} FOR UPDATE`;
-      if (!lockedCourt.length) throw new PublicBookingConflictError("Quadra não encontrada.");
+      const lockedCourt = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Court" WHERE "id" = ${court.id} AND "arenaId" = ${arena.id} AND "active" = true AND "reservationsEnabled" = true FOR UPDATE`;
+      if (!lockedCourt.length) throw new PublicBookingConflictError("Esta quadra está inativa ou com reservas pausadas.");
       const conflict = await tx.scheduleOccurrence.findFirst({ where: { arenaId: arena.id, ...activeCourtOccurrenceWhere(), startsAt: { lt: endsAt }, endsAt: { gt: startsAt }, occurrenceCourts: { some: { courtId: court.id } } }, select: { id: true } });
       if (conflict) throw new PublicBookingConflictError("Este horário acabou de ser reservado. Selecione outro horário.");
       let matchBooking: { id: string; title: string; playerIds: string[] } | null = null;

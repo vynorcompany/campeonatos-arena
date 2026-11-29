@@ -1,3 +1,5 @@
+import { canManageAccountGovernance } from "@/lib/auth/account-governance";
+import { notFound } from "next/navigation";
 import { operationalWorkspace as ui } from "@/components/ui/operational-workspace";
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth/guards";
@@ -8,6 +10,7 @@ import { saveCancellationPolicyAction } from "@/lib/actions/cancellation-policy"
 
 export default async function ArenaPoliciesPage() {
   const auth = await requirePermission("arena:settings");
+  if (!canManageAccountGovernance(auth)) notFound();
   const { arena, settings } = await getPolicySettings(auth.arenaId);
   return <section className={`${ui.page} tw:max-w-4xl`}>
     <SafeActionForm action={saveCancellationPolicyAction} successMessage="Política salva." className={`${ui.panel} tw:grid tw:gap-4`}>

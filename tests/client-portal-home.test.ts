@@ -26,7 +26,7 @@ test("client portal opens on Home with arena notices, client summary and feature
   assert.match(schema, /featuredInPortal\s+Boolean\s+@default\(false\)/);
 });
 
-test("arena publishes portal notices and upcoming events inside Dados da arena > Portal do Atleta", () => {
+test("arena publishes portal notices and upcoming events in separate VX4 submenus", () => {
   const settings = read("src/app/(app)/arena/page.tsx");
   const legacySettings = read("src/app/(app)/arena/portal-cliente/page.tsx");
   const editor = read("src/components/portal-editor-panels.tsx");
@@ -35,7 +35,9 @@ test("arena publishes portal notices and upcoming events inside Dados da arena >
 
   assert.match(settings, /PortalEditorPanels/);
   assert.match(settings, /activeSection === "portal"/);
-  assert.match(editor, /Avisos para o portal/);
+  assert.match(settings, /tab=\$\{tab\}/);
+  assert.match(settings, /\["notices", "Avisos"\]/);
+  assert.match(editor, /panel !== "events"/);
   assert.match(editor, /Eventos em destaque/);
   assert.match(actions, /createPortalAnnouncementAction/);
   assert.match(actions, /togglePortalEventFeatureAction/);
@@ -115,7 +117,8 @@ test("arena can fix, edit, activate, deactivate or delete portal notices and eve
   const actions = read("src/lib/actions/client-portal.ts");
 
   assert.match(editor, /Editar evento/);
-  assert.match(editor, /Exibir no Portal/);
+  assert.match(editor, /Desativar evento no portal/);
+  assert.match(editor, /Ativar evento no portal/);
   assert.match(editor, /type="checkbox"/);
   assert.match(actions, /updatePortalEventPostAction/);
   assert.match(actions, /togglePortalEventPostAction/);

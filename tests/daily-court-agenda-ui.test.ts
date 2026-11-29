@@ -28,5 +28,7 @@ test("agenda configuration presents court selection and periods as one operation
   assert.match(page, /weekly-rule-form/);
   assert.match(page, /export const dynamic = "force-dynamic"/);
   assert.doesNotMatch(page, /page-header agenda-header/);
-  assert.match(page, /agenda\/configuracao\/\$\{item\.id\}/);
+  assert.match(page, /href=\{courtHref\(item\.id\)\}/);
+  assert.match(page, /arena\?section=courts&court=/);
+  assert.match(page, /CourtStateControls/);
 });

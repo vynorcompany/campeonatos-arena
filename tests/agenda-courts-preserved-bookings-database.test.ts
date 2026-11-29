@@ -5,7 +5,7 @@ import {PrismaClient} from '@prisma/client';
 import {agendaCourtsWhere} from '../src/lib/calendar/agenda-courts';
 const url=process.env.ARENA_GOAL_TEST_DATABASE_URL??'';
 const enabled=/^postgresql:\/\/postgres@127\.0\.0\.1:55433\/arena_goal(?:\?|$)/.test(url);
-test('removing the last weekly range keeps an existing booking visible without exposing empty, cancelled or foreign courts',{skip:!enabled},async()=>{
+test('inactive booked courts remain visible after their last range is removed, without exposing empty, cancelled or foreign courts',{skip:!enabled},async()=>{
  const db=new PrismaClient({datasources:{db:{url}}});const rollback=new Error('rollback synthetic court visibility');
  try{await assert.rejects(db.$transaction(async tx=>{
   const arena=await tx.arena.create({data:{name:'Visibility own',slug:'visibility-'+randomUUID(),createdById:'goal-test'}});
@@ -18,6 +18,7 @@ test('removing the last weekly range keeps an existing booking visible without e
   await tx.courtWeeklyRule.create({data:{courtId:configured.id,weekday:1,startsAtMinute:480,endsAtMinute:540,priceCents:1000,available:true}});
   const saved=await booking(booked.id,arena.id);await booking(cancelled.id,arena.id,'CANCELED');await booking(outside.id,arena.id,'SCHEDULED',new Date('2026-12-08T12:00:00Z'));await booking(other.id,foreign.id);
   await tx.courtWeeklyRule.delete({where:{id:range.id}});
+  await tx.court.update({where:{id:booked.id},data:{active:false,reservationsEnabled:false}});
   await tx.$executeRaw`SELECT set_config('app.arena_id',${arena.id},true)`;await tx.$executeRawUnsafe('SET LOCAL ROLE arena_runtime');
   const rows=await tx.court.findMany({where:agendaCourtsWhere(arena.id,dayStart,dayEnd),select:{id:true}});
   assert.deepEqual(new Set(rows.map(row=>row.id)),new Set([booked.id,configured.id]));assert.equal(rows.some(row=>row.id===empty.id),false);

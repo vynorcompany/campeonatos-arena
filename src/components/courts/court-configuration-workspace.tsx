@@ -5,5 +5,5 @@ type CourtConfigurationWorkspaceProps = {
 };
 
 export function CourtConfigurationWorkspace({ courtId }: CourtConfigurationWorkspaceProps) {
-  return <AgendaConfiguracaoPage searchParams={Promise.resolve({ court: courtId })} />;
+  return <AgendaConfiguracaoPage searchParams={Promise.resolve({ court: courtId, embedded: true })} />;
 }

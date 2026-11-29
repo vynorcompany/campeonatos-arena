@@ -12,7 +12,7 @@ export const viewStyles = {
   arena_settings_nav_link: "arena-settings-nav-link " + submenuTabs.item + " tw:justify-start",
   arena_settings_nav_link_2: "arena-settings-nav-link " + submenuTabs.item + " tw:justify-start",
   "arena_settings_content": [
-    "arena-settings-content", "tw:min-w-[0]",
+    "arena-settings-content", "tw:min-w-[0]", "tw:[&_button]:rounded-[5px]!", "tw:[&_input]:rounded-[5px]!", "tw:[&_select]:rounded-[5px]!",
   ].join(" "),
   "arena_profile_layout": [
     "arena-profile-layout", "tw:grid", "tw:grid-cols-[220px_minmax(0,_1fr)]", "tw:viewport-760:grid-cols-[1fr]",

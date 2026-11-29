@@ -94,8 +94,9 @@ export async function moveBookingCourt(tx: ArenaTransaction, arenaId: string, oc
   const current = await tx.scheduleOccurrence.findFirst({ where: { id: occurrenceId, arenaId, status: { in: ["SCHEDULED", "PENDING_CONFIRMATION"] }, sourceType: { in: ["BOOKING", "COURT_BOOKING", "ONLINE_BOOKING"] } }, include: { occurrenceCourts: true } });
   if (!current || current.occurrenceCourts.length !== 1) throw new Error("Selecione uma reserva confirmada de uma única quadra.");
   if (current.updatedAt.getTime() !== initial.updatedAt.getTime() || current.occurrenceCourts[0]?.courtId !== initial.occurrenceCourts[0]?.courtId) throw new Error("A reserva foi alterada. Atualize a grade antes de mudar a quadra.");
-  const court = await tx.court.findFirst({ where: { id: courtId, arenaId, active: true }, select: { id: true, name: true } });
+  const court = await tx.court.findFirst({ where: { id: courtId, arenaId, active: true }, select: { id: true, name: true, reservationsEnabled: true } });
   if (!court) throw new Error("Quadra não encontrada nesta arena.");
+  if (!court.reservationsEnabled && current.occurrenceCourts[0]?.courtId !== courtId) throw new Error("As reservas desta quadra estão pausadas temporariamente.");
   const services = await tx.scheduleServiceReservation.findMany({ where: { arenaId, occurrenceId }, select: { productId: true } });
   if (services.length) await lockAvailableBookingServices(tx, arenaId, services.map(service => service.productId), current.startsAt, current.endsAt, { courtIds: [courtId], excludeOccurrenceId: occurrenceId, requireVisible: false });
   const conflict = await tx.scheduleOccurrence.findFirst({ where: { arenaId, id: { not: occurrenceId }, ...activeCourtOccurrenceWhere(), startsAt: { lt: current.endsAt }, endsAt: { gt: current.startsAt }, occurrenceCourts: { some: { courtId } } }, select: { id: true } });

@@ -1518,6 +1518,7 @@ model PortalEventPost {
 }
 
 model Court {
+  reservationsEnabled   Boolean                   @default(true)
   dateAvailability Json @default("[]")
   id                    String                    @id @default(cuid())
   name                  String

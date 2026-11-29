@@ -1,3 +1,4 @@
+import { canManageAccountGovernance } from "@/lib/auth/account-governance";
 import { AppShell } from "@/components/layout/app-shell";
 import { requireArenaAccess } from "@/lib/auth/session";
 import { allPermissionModules, canEditModule, canPerformPermission, canViewModule } from "@/lib/permissions";
@@ -28,6 +29,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
       userRole={auth.arenaRole ?? auth.systemRole}
       canManageUsers={canManageUsers}
       canManageFinancialSettings={canPerformPermission("finance:settings:manage", auth.arenaRole, auth.systemRole, auth.editPermissions)}
+      canManageAccountGovernance={canManageAccountGovernance(auth)}
       canManagePrinterSettings={canPerformPermission("arena:settings", auth.arenaRole, auth.systemRole, auth.editPermissions)}
       canManageCourtSettings={canPerformPermission("calendar:settings:manage", auth.arenaRole, auth.systemRole, auth.editPermissions)}
       financeView={{

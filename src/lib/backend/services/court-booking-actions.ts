@@ -158,8 +158,12 @@ export async function saveCourtBookingAction(formData: FormData): Promise<CourtB
       if (participant.amountCents > 0 && participant.paymentMethod && !["CREDIT_BALANCE", "RESERVATION_CREDIT"].includes(participant.paymentMethod)) receivingAccounts.set(participant.playerId, await requireReceivingBankAccount(tx, auth.arenaId, participant.bankAccountId));
     }
     for (const courtId of [...courtIds].sort()) {
-      const lockedCourt = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Court" WHERE "id" = ${courtId} AND "arenaId" = ${auth.arenaId} FOR UPDATE`;
+      const lockedCourt = await tx.$queryRaw<{ id: string; active: boolean; reservationsEnabled: boolean }[]>`SELECT "id", "active", "reservationsEnabled" FROM "Court" WHERE "id" = ${courtId} AND "arenaId" = ${auth.arenaId} FOR UPDATE`;
       if (!lockedCourt.length) throw new Error("Quadra não encontrada.");
+      if (!lockedCourt[0].active || !lockedCourt[0].reservationsEnabled) {
+        const existingLink = parsed.data.occurrenceId ? await tx.scheduleOccurrenceCourt.findFirst({ where: { courtId, occurrenceId: parsed.data.occurrenceId, occurrence: { arenaId: auth.arenaId } }, select: { courtId: true } }) : null;
+        if (!existingLink) throw new Error("Esta quadra está inativa ou com reservas pausadas.");
+      }
     }
     if (parsed.data.occurrenceId) {
       await assertCourtBookingMayBeEdited(tx, auth.arenaId, parsed.data.occurrenceId, true, String(expectedVersion));
