@@ -1026,6 +1026,17 @@ async function main() {
             for(const check of rendered.result.value??[]) if(check.missing||check.contrast<check.threshold) throw new Error(`${label}: contraste insuficiente: ${JSON.stringify(check)}`);
           }
           if (view.label === "reservas") {
+            const disabledShortcut=await send("Runtime.evaluate",{expression:`Boolean(document.querySelector('section[aria-label="Reservas do atleta"] a[href]'))`,returnByValue:true});
+            if(disabledShortcut.result.value)throw new Error(`${label}: nova reserva continua visível com o menu desativado.`);
+            await db.arena.update({where:{id:arenaA.id},data:{athletePortalShowBooking:true}});
+            await send("Page.navigate",{url:`${baseUrl}${path}`});
+            let shortcutReady=false;
+            for(let attempt=0;attempt<60;attempt++) {
+              const result=await send("Runtime.evaluate",{expression:`Boolean(document.querySelector('section[aria-label="Reservas do atleta"] a[href]'))`,returnByValue:true});
+              if(result.result.value){shortcutReady=true;break;}
+              await pause(200);
+            }
+            if(!shortcutReady)throw new Error(`${label}: ativar o menu não restaurou nova reserva.`);
             const shortcut=await send("Runtime.evaluate",{expression:`(() => {const link=document.querySelector('section[aria-label="Reservas do atleta"] a[href]');if(!link)return null;const url=new URL(link.href);const valid=url.pathname==="/home"&&url.searchParams.get("arena")===${JSON.stringify(arenaA.slug)}&&url.searchParams.get("section")==="booking-direct";if(valid)link.click();return {valid,href:url.href};})()`,returnByValue:true});
             if(!shortcut.result.value?.valid)throw new Error(`${label}: atalho de agendamento ausente ou com destino incorreto.`);
             let bookingReady=false;
