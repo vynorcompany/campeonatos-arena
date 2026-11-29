@@ -1,6 +1,7 @@
 "use client";
 
 import { AthleteRecoveryEmailSettings } from "@/components/auth/athlete-email-access-forms";
+import { usePortalConfirmation } from "@/components/portal/action-confirmation";
 import { useEffect, useState } from "react";
 import { useFormState } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -18,12 +19,13 @@ const label = "tw:grid tw:min-w-0 tw:gap-1.5 tw:text-xs tw:font-normal";
 type Player = { recoveryEmail?: string | null; name: string; phone: string; email: string; bio: string; birthDate: string; photoUrl: string; gender: string; padelCategories: string[]; padelSide: string };
 
 export function PublicPlayerProfile({ arenaSlug, player, financialStatus = null }: { arenaSlug: string; player: Player; financialStatus?: "healthy" | "open" | null }) {
+  const confirm = usePortalConfirmation();
   const [state, action] = useFormState(updatePublicPlayerProfileAction, initialState);
   const router = useRouter();
   const [selectedCategories, setSelectedCategories] = useState(player.padelCategories);
   const categoryOptions = Array.from(new Set([...padelCategories, ...player.padelCategories]));
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
-  useEffect(() => { if (state.success) router.refresh(); }, [router, state.success]);
+  useEffect(() => { if (state.success) { confirm?.({ title: "Perfil atualizado!", message: state.success }); router.refresh(); } }, [router, state, confirm]);
   return <section aria-label="Dados do perfil" className="tw:min-w-0 tw:text-[var(--portal-ink)]">
     <form action={action} className="tw:grid tw:min-w-0 tw:gap-6">
       <input type="hidden" name="arenaSlug" value={arenaSlug}/>
@@ -53,7 +55,7 @@ export function PublicPlayerProfile({ arenaSlug, player, financialStatus = null 
       <label className={label}>Bio<textarea className={`${field} tw:min-h-20 tw:resize-y`} name="bio" defaultValue={player.bio} maxLength={800} rows={3}/></label>
       <div className="tw:flex tw:justify-end tw:border-t tw:border-[var(--portal-line)] tw:pt-4"><SubmitButton label="Salvar perfil" pendingLabel="Salvando…" className="tw:inline-flex tw:min-h-9 tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-md tw:border-0 tw:bg-[#087443] tw:px-4 tw:py-2 tw:text-xs tw:font-normal tw:text-white tw:hover:bg-[#065b34] tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-[#174983] tw:disabled:opacity-60 tw:dark:focus-visible:outline-[#a5caff]"/></div>
       {state.error ? <p role="alert" className="tw:m-0 tw:text-sm tw:text-[#a02119] tw:dark:text-[#ffb9ab]">{state.error}</p> : null}
-      {state.success ? <p role="status" className="tw:m-0 tw:text-sm tw:text-[#087443] tw:dark:text-[#79d7a8]">{state.success}</p> : null}
+      {state.success && !confirm ? <p role="status" className="tw:m-0 tw:text-sm tw:text-[#087443] tw:dark:text-[#79d7a8]">{state.success}</p> : null}
     </form>
     <AthleteRecoveryEmailSettings recoveryEmail={player.recoveryEmail} contactEmail={player.email}/>
   </section>;

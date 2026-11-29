@@ -39,7 +39,7 @@ export function OnlineBookingSettingsDialog({ settings }: { settings: OnlineBook
   };
 
   return <>
-    <button type="button" className={viewStyles.agenda_online_settings_trigger} onClick={() => setOpen(true)} aria-label="Configurações do agendamento online" title="Configurações do agendamento online"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="tw:size-4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg></button>
+    <button type="button" className={viewStyles.agenda_online_settings_trigger} onClick={() => setOpen(true)} aria-label="Configurações do agendamento online" title="Configurações do agendamento online"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="tw:size-4" aria-hidden="true"><path d="m9.5 3-.6 2.2-1.4.8-2.2-.6-2.5 4.2 1.6 1.6v1.6l-1.6 1.6 2.5 4.2 2.2-.6 1.4.8.6 2.2h5l.6-2.2 1.4-.8 2.2.6 2.5-4.2-1.6-1.6v-1.6l1.6-1.6-2.5-4.2-2.2.6-1.4-.8-.6-2.2Z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <Modal title="Configurações do agendamento online" open={open} onClose={closeSettings} width="tw:max-w-[600px]">
       <div className="tw:grid tw:gap-4">
         <div className={viewStyles.online_booking_link}><div><strong>Link do VX4</strong><code>{publicPath}</code></div><button type="button" className={viewStyles.button_button_small} onClick={copyLink}>{copied ? "Link copiado" : "Copiar link"}</button></div>

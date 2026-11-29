@@ -149,7 +149,7 @@ test("portal only calculates league standings when the athlete opens Ligas", () 
   const standings = read("src/lib/services/public-standings.ts");
 
   assert.match(page, /getPublicArenaShell/);
-  assert.match(page, /section === "leagues" && !isSuper12 \? getArenaPublicStandings/);
+  assert.match(page, /requestedSection === "leagues" && !isSuper12 \? getArenaPublicStandings/);
   assert.doesNotMatch(page, /Promise\.all\(\[getArenaPublicStandings/);
   assert.match(standings, /export async function getPublicArenaShell/);
   assert.match(page, /needsPortalData && !isSuper12 \? getPublicLeaguePortal/);

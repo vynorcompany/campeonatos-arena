@@ -21,3 +21,7 @@ Campos de cliente, fornecedor e categorias de cadastro devem oferecer pesquisa e
 ## Submenus horizontais
 
 Reutilize `submenuTabs` de `src/components/ui/submenu-tabs.ts` na navegação por abas. Os itens não têm fundo nos estados normal, hover ou selecionado; uma linha azul na base identifica a seleção, com texto em peso normal e foco de teclado visível. Preserve a semântica de navegação ou tablist e os comportamentos de URL, permissões e teclado. Esse padrão não substitui botões de ação, filtros, calendários, paginação ou a navegação principal lateral/inferior.
+
+## Confirmações do Portal do Atleta
+
+Ações concluídas com sucesso no Portal usam o modal animado compartilhado de `portal/action-confirmation.tsx`, aprovado na reserva. `SafeActionForm` adota esse padrão automaticamente dentro de `PortalConfirmationProvider`; ações imperativas devem chamar `usePortalConfirmation` após confirmar o sucesso no servidor. Preserve mensagens verdadeiras (solicitação enviada não significa aceita), erros no formulário, foco de teclado e movimento reduzido. Navegação, filtros e seleções locais não são confirmações de ação. Não copie a animação em novos componentes.

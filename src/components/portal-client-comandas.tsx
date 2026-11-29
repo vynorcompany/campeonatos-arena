@@ -1,6 +1,7 @@
 "use client";
 import { matchesSearch } from "@/lib/clients/name-search";
 
+import { usePortalConfirmation } from "@/components/portal/action-confirmation";
 import Link from "next/link";
 import { SmartEntitySelect } from "@/components/forms/smart-entity-select";
 
@@ -61,6 +62,7 @@ export function PortalClientComandas({ data: initialData, arenaSlug, presentatio
   }, [arenaSlug, initialData?.disabled]);
   const [activeComandaId, setActiveComandaId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const confirm = usePortalConfirmation();
   const [message, setMessage] = useState("");
   const [messageFor, setMessageFor] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -95,7 +97,7 @@ export function PortalClientComandas({ data: initialData, arenaSlug, presentatio
         await requestPortalComandaOrderAction(form);
         setDrafts(current => { const next = { ...current }; delete next[comandaId]; return next; });
         setProductChoices(current=>Object.fromEntries(Object.entries(current).filter(([key])=>!key.startsWith(`${comandaId}:`))));
-        setMessage("Pedido enviado à equipe. Aguarde a confirmação dos itens.");
+        if (confirm) confirm({ title: "Solicitação enviada!", message: "Pedido enviado à equipe. Aguarde a confirmação dos itens." }); else setMessage("Pedido enviado à equipe. Aguarde a confirmação dos itens.");
       } catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível enviar o pedido."); }
     });
   };
@@ -103,7 +105,7 @@ export function PortalClientComandas({ data: initialData, arenaSlug, presentatio
   if (!data) return <p role="status" className="tw:p-3 tw:text-sm">Não foi possível carregar suas comandas agora.</p>;
   if (!data.comandas.length) return <div className="tw:grid tw:justify-items-start tw:gap-3 tw:p-3"><button type="button" disabled={pending} className={primary} onClick={() => {
     const form = new FormData(); form.set("arenaSlug", arenaSlug); setMessage(""); setMessageFor(null);
-    startTransition(async () => { try { await requestPortalComandaOpenAction(form); setMessage("Solicitação enviada à equipe. Aguarde a abertura da sua comanda."); } catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível enviar a solicitação."); } });
+    startTransition(async () => { try { await requestPortalComandaOpenAction(form); if (confirm) confirm({ title: "Solicitação enviada!", message: "Solicitação enviada à equipe. Aguarde a abertura da sua comanda." }); else setMessage("Solicitação enviada à equipe. Aguarde a abertura da sua comanda."); } catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível enviar a solicitação."); } });
   }}>{pending ? "Enviando…" : "Solicitar abertura de comanda"}</button>{message && !messageFor ? <p role="status" className="tw:m-0 tw:text-sm">{message}</p> : null}</div>;
   if (presentation === "consumption") return <section aria-label="Consumos das comandas" className="tw:grid tw:min-w-0 tw:gap-4">{data.comandas.map(comanda => <article key={comanda.id} className="tw:min-w-0 tw:rounded-lg tw:border tw:border-[var(--portal-line)] tw:bg-[var(--portal-surface)] tw:p-4 tw:text-[var(--portal-ink)]"><header className="tw:mb-4 tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-3"><div className="tw:min-w-0"><h2 className="tw:m-0 tw:break-words tw:text-sm tw:font-medium">Comanda {comanda.code}</h2><p className="tw:mt-1 tw:mb-0 tw:text-xs tw:text-[var(--portal-muted)]">{comanda.openedAt} · Aberta por {comanda.openedBy}</p></div><strong className="tw:text-lg tw:font-semibold tw:tabular-nums">{money(comanda.totalCents)}</strong></header><ComandaConsumption comanda={comanda}/><div className="tw:mt-4 tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-3"><CloseRequestButton arenaSlug={arenaSlug} comandaId={comanda.id} requested={Boolean(comanda.closeRequestedAt)}/><Link href={`/home?arena=${encodeURIComponent(arenaSlug)}&section=comandas`} className="tw:inline-flex tw:min-h-9 tw:items-center tw:rounded-md tw:border tw:border-[var(--portal-line)] tw:px-3 tw:py-1.5 tw:text-xs tw:text-[#174983] tw:no-underline tw:hover:border-[#174983] tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-[#174983] tw:dark:text-[#a5caff]">Fazer pedido</Link></div></article>)}</section>;
   const activeComanda = data.comandas.find(row => row.id === activeComandaId) ?? data.comandas[0];

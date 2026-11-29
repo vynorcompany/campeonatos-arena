@@ -1,14 +1,16 @@
 "use client";
+import { usePortalConfirmation } from "./action-confirmation";
 import { useState } from "react";
 import { ShareGameButton } from "@/components/courts/share-game-button";
 import type { PortalReservation } from "@/lib/backend/contracts/portal-reservations";
 export function ReservationInvite({ reservation, arenaSlug }: { reservation: PortalReservation; arenaSlug: string }) {
+  const confirm = usePortalConfirmation();
   const [notice, setNotice] = useState("");
   const text = `Vamos jogar? ${reservation.courtName} · ${reservation.when}. ${reservation.title}`;
   const share = async () => {
     try {
       if (navigator.share) { await navigator.share({ title: "Convite para jogar", text }); return; }
-      await navigator.clipboard.writeText(text); setNotice("Convite copiado. Envie para quem vai jogar com você.");
+      await navigator.clipboard.writeText(text); if (confirm) confirm({ title: "Convite copiado!", message: "Envie para quem vai jogar com você." }); else setNotice("Convite copiado. Envie para quem vai jogar com você.");
     } catch (error) { if (!(error instanceof Error && error.name === "AbortError")) setNotice(text); }
   };
   if (reservation.canShareGame) return <ShareGameButton arenaSlug={arenaSlug} occurrenceId={reservation.id} label="Convidar para jogar"/>;

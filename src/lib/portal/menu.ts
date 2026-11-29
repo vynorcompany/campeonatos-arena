@@ -1,7 +1,14 @@
 import type { PortalSection } from "./navigation";
 export type PortalMenuIcon = "home" | "calendar" | "reservations" | "lessons" | "classes" | "events" | "radar" | "receipt" | "wallet" | "bell" | "profile" | "teacher";
 export type PortalMenuItem = { section: PortalSection; label: string; description: string; icon: PortalMenuIcon; group: string };
-export function portalMenu(visibility: { athletePortalShowBooking: boolean; athletePortalShowReservations: boolean; athletePortalShowLessons: boolean; athletePortalShowClasses: boolean; athletePortalShowLeagues: boolean; athletePortalShowDoublesRadar: boolean }, isTeacher: boolean): PortalMenuItem[] {
+export type PortalVisibility = { athletePortalShowBooking: boolean; athletePortalShowReservations: boolean; athletePortalShowLessons: boolean; athletePortalShowClasses: boolean; athletePortalShowLeagues: boolean; athletePortalShowDoublesRadar: boolean };
+export function resolvePortalSection(section: PortalSection, visibility: PortalVisibility): PortalSection {
+  const flags: Partial<Record<PortalSection, keyof PortalVisibility>> = { booking: "athletePortalShowBooking", schedule: "athletePortalShowBooking", reservations: "athletePortalShowReservations", lessons: "athletePortalShowLessons", classes: "athletePortalShowClasses", leagues: "athletePortalShowLeagues", radar: "athletePortalShowDoublesRadar" };
+  const flag = flags[section];
+  if (flag && !visibility[flag]) return "profile";
+  return section === "schedule" ? "booking" : section;
+}
+export function portalMenu(visibility: PortalVisibility, isTeacher: boolean): PortalMenuItem[] {
   return [
     { section: "home", label: "Início", description: "Seu dia na arena", icon: "home", group: "Principal" },
     ...(visibility.athletePortalShowBooking ? [{ section: "schedule", label: "Reservas", description: "Encontre seu próximo horário", icon: "calendar", group: "Principal" } as const] : []),

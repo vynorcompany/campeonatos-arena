@@ -1,5 +1,6 @@
 "use client";
 
+import { usePortalConfirmation } from "@/components/portal/action-confirmation";
 import { SmartEntitySelect } from "@/components/forms/smart-entity-select";
 
 import { PortalChoice } from "@/components/portal/portal-choice";
@@ -36,6 +37,7 @@ export function PublicLeaguePortal({
   showPrize?: boolean;
   hideCategoryPicker?: boolean;
 }) {
+  const confirm = usePortalConfirmation();
   const router = useRouter();
   const [message, setMessage] = useState("");
   const [resultNotice, setResultNotice] = useState("");
@@ -53,7 +55,7 @@ export function PublicLeaguePortal({
           setMessage(result.error);
           return;
         }
-        setMessage(success);
+        if (confirm) confirm({ message: success }); else setMessage(success);
         // A resposta altera dados renderizados no servidor (status da proposta
         // e agenda). Sem o refresh o botão parece não ter funcionado até a
         // pessoa atualizar o navegador manualmente.
@@ -326,7 +328,7 @@ export function PublicLeaguePortal({
                           </strong>
                           </>}
                           {isLeague && !result.finished && result.canSchedule ? <Link href={`${arenaBookingPath(arenaSlug)}?match=${encodeURIComponent(result.id)}`} className="tw:mt-3 tw:inline-flex tw:items-center tw:gap-1 tw:rounded-md tw:border tw:border-blue-300 tw:px-3 tw:py-1.5 tw:text-xs tw:font-medium tw:text-blue-700 tw:dark:text-blue-200">Agendar Confronto</Link> : null}
-                          {result.canRecordResult ? <details className="tw:min-w-0 tw:rounded-md tw:border tw:border-[var(--portal-line)] tw:px-3 tw:py-2"><summary className="tw:cursor-pointer tw:break-words tw:text-xs tw:font-medium tw:text-[#174983] tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-[#174983] tw:dark:text-[#a5caff] tw:dark:focus-visible:outline-[#a5caff]">Registrar resultado</summary>{isLeague ? <PublicLeagueResultForm arenaSlug={arenaSlug} matchId={result.id} homeName={result.homePairName} awayName={result.awayPairName} onSaved={setResultNotice}/> : <PublicEventResultForm key={`${result.id}:${result.trioGames.filter(game => game.homeScore != null && game.awayScore != null).length}`} arenaSlug={arenaSlug} matchId={result.id} homeName={result.homePairName} awayName={result.awayPairName} isTrio={isTrio} homePlayers={result.homePlayers} awayPlayers={result.awayPlayers} trioGames={result.trioGames} onSaved={setResultNotice}/>}</details> : null}
+                          {result.canRecordResult ? <details className="tw:min-w-0 tw:rounded-md tw:border tw:border-[var(--portal-line)] tw:px-3 tw:py-2"><summary className="tw:cursor-pointer tw:break-words tw:text-xs tw:font-medium tw:text-[#174983] tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-[#174983] tw:dark:text-[#a5caff] tw:dark:focus-visible:outline-[#a5caff]">Registrar resultado</summary>{isLeague ? <PublicLeagueResultForm arenaSlug={arenaSlug} matchId={result.id} homeName={result.homePairName} awayName={result.awayPairName} onSaved={message => { if (confirm) confirm({ title: "Resultado salvo!", message }); else setResultNotice(message); }}/> : <PublicEventResultForm key={`${result.id}:${result.trioGames.filter(game => game.homeScore != null && game.awayScore != null).length}`} arenaSlug={arenaSlug} matchId={result.id} homeName={result.homePairName} awayName={result.awayPairName} isTrio={isTrio} homePlayers={result.homePlayers} awayPlayers={result.awayPlayers} trioGames={result.trioGames} onSaved={message => { if (confirm) confirm({ title: "Resultado salvo!", message }); else setResultNotice(message); }}/>}</details> : null}
                           {result.reservationLabel ? <small className="tw:mt-3 tw:block tw:text-xs tw:text-[#354f70] tw:dark:text-[#c2d5ee]">{result.reservationStatus === "PENDING_PAYMENT" ? "Aguardando pagamento" : result.reservationStatus === "PENDING_CONFIRMATION" ? "Aguardando confirmação" : "Reserva confirmada"} · {result.reservationLabel}</small> : null}
                         </article>
                       );})}</>

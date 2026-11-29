@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PortalNavigationPending } from "./portal-navigation-pending";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { usePortalConfirmation } from "./action-confirmation";
 import { ReservationInvite } from "./reservation-invite";
 import { Modal } from "@/components/ui/modal";
 import { cancelPortalReservationAction } from "@/lib/actions/calendar/publicBookings";
@@ -10,6 +11,7 @@ import type { PortalReservation } from "@/lib/backend/contracts/portal-reservati
 
 const action = "tw:inline-flex tw:min-h-10 tw:items-center tw:justify-center tw:gap-2 tw:rounded-[5px] tw:border-0 tw:px-4 tw:py-2 tw:text-sm tw:font-normal tw:no-underline tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-[#174983]";
 export function PortalReservations({ reservations, arenaSlug, bookingHref, bookingAvailable = true }: { reservations: PortalReservation[]; arenaSlug: string; bookingHref: string; bookingAvailable?: boolean }) {
+  const confirm = usePortalConfirmation();
   const [selected, setSelected] = useState<PortalReservation | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [error, setError] = useState("");
@@ -24,7 +26,7 @@ export function PortalReservations({ reservations, arenaSlug, bookingHref, booki
         const form = new FormData(); form.set("arenaSlug", arenaSlug); form.set("occurrenceId", selected.id);
         const result = await cancelPortalReservationAction(form);
         if (result.error) { setError(result.error); return; }
-        setSelected(null); setConfirmCancel(false); router.refresh();
+        setSelected(null); setConfirmCancel(false); confirm?.({ title: "Reserva cancelada!", message: "O horário foi liberado. Valores existentes permanecem para acerto com o clube." }); router.refresh();
       } catch { setError("Não foi possível cancelar. Confira suas reservas e tente novamente."); }
     });
   };
