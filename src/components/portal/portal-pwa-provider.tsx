@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { PortalLaunchAnimation } from "./portal-launch-animation";
 import { isPortalPwaPath } from "@/lib/portal/pwa-policy";
 
 type InstallPrompt = Event & {
@@ -101,5 +102,5 @@ export function PortalPwaProvider({ children, enabled }: { children: ReactNode; 
       setInstalling(false);
     }
   }
-  return <Context.Provider value={active ? { online, installed, platform, canInstall: Boolean(prompt), installing, error, install } : null}>{children}</Context.Provider>;
+  return <Context.Provider value={active ? { online, installed, platform, canInstall: Boolean(prompt), installing, error, install } : null}><PortalLaunchAnimation active={active} />{children}</Context.Provider>;
 }

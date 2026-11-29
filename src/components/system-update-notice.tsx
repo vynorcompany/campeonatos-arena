@@ -10,8 +10,7 @@ export function SystemUpdateNotice({ initialRevision }: { initialRevision: strin
   const offered = useRef<string | null>(null);
   const [available, setAvailable] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [snoozedUntil, setSnoozedUntil] = useState(0);
-  const dismiss = useCallback(() => { setOpen(false); setSnoozedUntil(Date.now() + 10 * 60_000); }, []);
+  const dismiss = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
     let stopped = false, failures = 0, lastCheck = 0;
@@ -34,7 +33,6 @@ export function SystemUpdateNotice({ initialRevision }: { initialRevision: strin
           failures = 0;
           if (!baseline.current) baseline.current = revision;
           else if (revision !== baseline.current) {
-            if (offered.current !== revision) { offered.current = revision; setSnoozedUntil(0); }
             setAvailable(revision);
           } else { setAvailable(null); setOpen(false); }
         }
@@ -53,22 +51,25 @@ export function SystemUpdateNotice({ initialRevision }: { initialRevision: strin
     if (!available) return;
     let timer: ReturnType<typeof setTimeout>;
     const offer = () => {
-      const remaining = snoozedUntil - Date.now();
       // Let the user finish the current modal before offering a page refresh.
-      if (remaining > 0) timer = setTimeout(offer, remaining);
-      else if (document.visibilityState !== "visible" || document.querySelector('[role="dialog"][aria-modal="true"]')) timer = setTimeout(offer, 2_000);
-      else setOpen(true);
+      if (document.visibilityState !== "visible" || document.querySelector('[role="dialog"][aria-modal="true"]')) timer = setTimeout(offer, 2_000);
+      else {
+        if (offered.current === available) return;
+        try { if (sessionStorage.getItem("vx4:update-offered") === available) return; } catch { /* Storage may be disabled. */ }
+        offered.current = available;
+        try { sessionStorage.setItem("vx4:update-offered", available); } catch { /* Keep the in-memory guard. */ }
+        setOpen(true);
+      }
     };
     offer();
     return () => clearTimeout(timer);
-  }, [available, snoozedUntil]);
+  }, [available]);
 
   return <Modal open={open} title="Atualização disponível" onClose={dismiss} fixedSize={false} width="tw:max-w-[400px]">
     <div className="tw:grid tw:min-w-0 tw:gap-4">
       <p className="tw:m-0 tw:text-sm tw:leading-relaxed tw:text-[var(--muted)]">Há uma nova versão do sistema. Salve o que estiver editando antes de atualizar.</p>
       <footer className="tw:flex tw:flex-wrap tw:justify-end tw:gap-2">
-        <button type="button" className={sharedUtilities.buttonButtonSmall} onClick={dismiss}>Mais tarde</button>
-        <button type="button" className={sharedUtilities.buttonButtonPrimaryButtonSmall} onClick={() => window.location.reload()}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="tw:size-4" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 18 17"/></svg>Atualizar</button>
+        <button type="button" className={sharedUtilities.buttonButtonPrimaryButtonSmall} onClick={() => window.location.reload()}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="tw:size-4" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M21 3v6h-6M20.1 9a8.1 8.1 0 1 0 .1 6"/></svg>Atualizar</button>
       </footer>
     </div>
   </Modal>;

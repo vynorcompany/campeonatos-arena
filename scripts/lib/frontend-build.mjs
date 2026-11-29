@@ -9,6 +9,9 @@ export function prepareFrontendBuild(root) {
  cpSync(app,join(target,'src/app'),{recursive:true,filter:source=>source!==join(app,'api')});
  const gateway=join(target,'src/app/api/[...path]');mkdirSync(gateway,{recursive:true});
  writeFileSync(join(gateway,'route.ts'),`export const dynamic='force-dynamic';\nexport const runtime='nodejs';\nexport {forwardBackendApi as GET,forwardBackendApi as HEAD,forwardBackendApi as POST,forwardBackendApi as PUT,forwardBackendApi as PATCH,forwardBackendApi as DELETE,forwardBackendApi as OPTIONS} from '@/lib/backend/api-gateway';\n`);
+ // Public frontend release metadata must describe this service, not the independent backend.
+ const versionSource=join(app,'api/version/route.ts');
+ if(existsSync(versionSource)){const path=join(target,'src/app/api/version');mkdirSync(path,{recursive:true});cpSync(versionSource,join(path,'route.ts'));}
  // Preserve the existing polling endpoint's JSON authentication semantics.
  for(const area of ['availability','version']) {
   const source=join(app,`api/agenda/${area}/route.ts`);
