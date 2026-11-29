@@ -114,7 +114,7 @@ test("athlete portal exposes the main modules and League submenus", () => {
   assert.match(view, /Minhas reservas/);
   assert.match(view, /Premiação/);
   assert.match(view, /viewStyles\.portal_league_prize_podium/);
-  assert.match(view, /section === "booking"/);
+  assert.match(view, /requestedSection === "booking"/);
   assert.match(view, /PublicBookingContent/);
   assert.match(view, /label="Dias das turmas"/);
   assert.match(view, /PortalLocalTabs/);
