@@ -26,7 +26,7 @@ export function prepareFrontendStandalone(root,target) {
  const standalone=join(target,'.next/standalone'),entry=join(standalone,project,'server.js');
  if(!existsSync(entry))throw Error('Native standalone entry missing.');
  const routes=Object.keys(JSON.parse(readFileSync(join(target,'.next/server/app-paths-manifest.json'),'utf8'))).filter(path=>path.startsWith('/api/'));
- const gateways=new Set(['/api/[...path]/route','/api/agenda/availability/route','/api/agenda/version/route']);
+ const gateways=new Set(['/api/version/route','/api/[...path]/route','/api/agenda/availability/route','/api/agenda/version/route']);
  if(!routes.includes('/api/[...path]/route') || routes.some(path=>!gateways.has(path)))throw Error('Private API route in frontend build.');
  // Next traces the source repository manifest. It is build-time metadata;
  // replace it with the actual public runtime dependencies, without DB tools.
