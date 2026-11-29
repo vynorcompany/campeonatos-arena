@@ -225,7 +225,7 @@ async function main() {
             expression: "(() => { const nav = document.querySelector('nav[aria-label=\"Configurações\"]'); return nav ? [...nav.querySelectorAll('a')].map(link => ({ href: new URL(link.href).pathname + new URL(link.href).search, clipped: link.scrollWidth > link.clientWidth + 1 })) : null; })()",
             returnByValue: true,
           });
-          const expected = ["/configuracoes/dispositivos", "/configuracoes/impressora", "/configuracoes/politicas", "/configuracoes/privacidade", "/arena", "/arena?section=portal", "/financeiro/configuracoes", "/configuracoes/checkin", "/agenda/configuracao"];
+          const expected = ["/configuracoes/dispositivos", "/configuracoes/impressora", "/configuracoes/politicas", "/configuracoes/privacidade", "/arena", "/arena?section=portal", "/arena?section=integrations", "/arena?section=users", "/arena?section=profiles", "/financeiro/configuracoes", "/configuracoes/checkin", "/agenda/configuracao"];
           if (!settings.result.value || JSON.stringify(settings.result.value.map(link => link.href)) !== JSON.stringify(expected) || settings.result.value.some(link => link.clipped)) {
             throw new Error(`${label}: destinos das Configurações faltando ou cortados: ${JSON.stringify(settings.result.value)}`);
           }
