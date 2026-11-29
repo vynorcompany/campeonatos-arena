@@ -27,6 +27,7 @@ async function bookingCharges(tx: import("@/lib/rls").ArenaTransaction, arenaId:
   };
 }
 const visibleErrors = new Set([
+  "As reservas desta quadra estão pausadas temporariamente.",
   "Adicione atletas à reserva antes de inserir o serviço.",
   "Revise o pagamento da reserva antes de inserir o serviço.",
   "Serviço indisponível na grade desta arena.",
