@@ -39,7 +39,8 @@ export async function enrollFixedCourtPlanAction(form: FormData) {
             const prorate=form.has("dueDay") ? form.get("prorateFifthWeek")==="on" : plan.prorateFifthWeek;
             const court=await tx.court.findFirst({where:{id:courtId,arenaId:auth.arenaId,active:true},include:{weeklyRules:true}});
             if(!court) throw new UpcomingOperationError("Selecione uma quadra ativa desta arena.");
-            await tx.$queryRaw`SELECT id FROM "Court" WHERE id=${court.id} AND "arenaId"=${auth.arenaId} FOR UPDATE`;
+            const reservable = await tx.$queryRaw<{id:string}[]>`SELECT id FROM "Court" WHERE id=${court.id} AND "arenaId"=${auth.arenaId} AND active=true AND "reservationsEnabled"=true FOR UPDATE`;
+            if(!reservable.length) throw new UpcomingOperationError("Esta quadra está inativa ou com reservas pausadas.");
             if(schedules.some(row=>!availableFixedTimes(court.weeklyRules,row.weekday,durationMinutes,court.onlineSlotMinutes).includes(row.startMinute))) throw new UpcomingOperationError("Selecione um dia e horário disponíveis na configuração da grade.");
             let bankAccountId:string|undefined,paidAt:Date|undefined,paymentMethod=requestedMethod;
             if(firstPaid||boleto) {

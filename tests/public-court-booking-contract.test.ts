@@ -55,6 +55,8 @@ test("public booking endpoint preserves actionable profile errors and hides prov
   const request = () => new Request("https://backend.invalid/api/portal/bookings/actions/payment", { method: "POST", headers: { origin: "https://frontend.invalid", "content-type": "application/json" }, body: JSON.stringify({ fields: { arenaSlug: ["own"], occurrenceId: ["own"], method: ["BOLETO"] } }) });
   const context = { params: Promise.resolve({ operation: "payment" }) };
   const incomplete = await exports.POST(request(), context); assert.equal(incomplete.status, 400); assert.equal((await incomplete.json()).error, message);
+  message = "As reservas desta quadra estão pausadas temporariamente.";
+  const paused = await exports.POST(request(), context); assert.equal(paused.status, 400); assert.equal((await paused.json()).error, message);
   message = "Para emitir boleto, complete no perfil: accessToken=private.";
   const privateFailure = await exports.POST(request(), context); assert.equal(privateFailure.status, 500); assert.equal((await privateFailure.text()).includes("private"), false);
 });

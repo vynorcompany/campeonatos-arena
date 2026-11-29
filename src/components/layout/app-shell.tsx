@@ -23,6 +23,7 @@ type AppShellProps = {
   canManageFinancialSettings: boolean;
   canManageCourtSettings: boolean;
   canManagePrinterSettings: boolean;
+  canManageAccountGovernance: boolean;
   financeView: { receivable: boolean; payable: boolean; reports: boolean };
   canEditStock: boolean;
   visibleModules: string[];
@@ -45,6 +46,7 @@ export function AppShell({
   canManageFinancialSettings,
   canManageCourtSettings,
   canManagePrinterSettings,
+  canManageAccountGovernance,
   financeView,
   canEditStock,
   visibleModules,
@@ -75,7 +77,7 @@ export function AppShell({
               currentWorkspace="arena"
             />
 
-            <NavLinks comandaRequestCount={comandaRequestCount} pollingScope={activeArenaId ?? ""} key={activeArenaId} canManageUsers={canManageUsers} canManageFinancialSettings={canManageFinancialSettings} canManageCourtSettings={canManageCourtSettings} canManagePrinterSettings={canManagePrinterSettings} financeView={financeView} canEditStock={canEditStock} visibleModules={visibleModules} whatsappUnreadCount={whatsappUnreadCount} />
+            <NavLinks comandaRequestCount={comandaRequestCount} pollingScope={activeArenaId ?? ""} key={activeArenaId} canManageUsers={canManageUsers} canManageFinancialSettings={canManageFinancialSettings} canManageCourtSettings={canManageCourtSettings} canManagePrinterSettings={canManagePrinterSettings} canManageAccountGovernance={canManageAccountGovernance} financeView={financeView} canEditStock={canEditStock} visibleModules={visibleModules} whatsappUnreadCount={whatsappUnreadCount} />
           </div>
 
 

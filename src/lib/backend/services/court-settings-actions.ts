@@ -274,3 +274,19 @@ export async function copyCourtConfigurationAction(formData: FormData) {
     }
   });
 }
+
+export async function updateCourtStateAction(formData: FormData) {
+  const auth = await requirePermission("calendar:settings:manage");
+  const parsed = z.object({ courtId: z.string().trim().min(1), control: z.enum(["active", "reservationsEnabled"]), enabled: z.enum(["true", "false"]) }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) throw new CourtSettingsValidationError("Controle de quadra inválido.");
+  const { courtId, control, enabled } = parsed.data;
+  await withArenaTransaction(auth.arenaId, async tx => {
+    const courts = await tx.$queryRaw<{ id: string; active: boolean; reservationsEnabled: boolean }[]>`SELECT "id", "active", "reservationsEnabled" FROM "Court" WHERE "id" = ${courtId} AND "arenaId" = ${auth.arenaId} FOR UPDATE`;
+    const court = courts[0];
+    if (!court) throw new CourtSettingsValidationError("Quadra não encontrada.");
+    const value = enabled === "true";
+    if (court[control] === value) return;
+    await tx.court.update({ where: { id: courtId, arenaId: auth.arenaId }, data: { [control]: value } });
+    await tx.auditEvent.create({ data: { arenaId: auth.arenaId, actorId: auth.userId, actorName: auth.userName ?? "Usuário", action: "court.availability.updated", entityId: courtId, details: { control, previous: court[control], enabled: value } } });
+  });
+}

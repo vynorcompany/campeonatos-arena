@@ -26,7 +26,7 @@ export const viewStyles = {
  weekly_rule_day: "weekly-rule-day " + panel + " tw:[&_h3]:m-0 tw:[&_h3]:text-xs tw:[&_h3]:font-medium tw:[&_ul]:m-0 tw:[&_ul]:mt-2 tw:[&_ul]:list-none tw:[&_ul]:p-0 tw:[&_li]:flex tw:[&_li]:flex-wrap tw:[&_li]:items-center tw:[&_li]:gap-2 tw:[&_li]:border-t tw:[&_li]:border-[var(--line)] tw:[&_li]:py-2 tw:[&_li]:text-xs tw:[&_li>span:first-child]:mr-auto",
  weekly_rule_copy: "tw:flex tw:min-w-0 tw:flex-wrap tw:gap-1 tw:[&_select]:max-w-36",
  agenda_court_empty: ui.empty,
- button: ui.secondary, button_button_small: ui.secondary, button_button_primary: ui.primary,
+ button: ui.secondary, button_button_small: ui.secondary, button_button_primary: ui.success,
  button_button_danger_button_small: ui.secondary + " tw:border-red-200! tw:text-red-700! tw:hover:bg-red-50!",
  muted: ui.empty,
 } as const;

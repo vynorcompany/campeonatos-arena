@@ -15,9 +15,10 @@ type ArenaUsersManagementProps = {
   arenaId: string;
   currentUserId: string;
   query?: string;
+  baseHref?: "/usuarios" | "/arena?section=users";
 };
 
-export async function ArenaUsersManagement({ arenaId, currentUserId, query = "" }: ArenaUsersManagementProps) {
+export async function ArenaUsersManagement({ arenaId, currentUserId, query = "", baseHref = "/usuarios" }: ArenaUsersManagementProps) {
   const {members,profiles,invites} = await getAccessUsers(arenaId,query);
   const assignableProfiles = profiles
     .filter((profile) => !isMigratedPermissionProfile(profile.name))
@@ -26,8 +27,8 @@ export async function ArenaUsersManagement({ arenaId, currentUserId, query = "" 
   return (
     <div className={viewStyles.stack_md}>
       <section className={ui.page} aria-label="Usuários da arena">
-        <div className={ui.toolbar}><SettingsDialogButton label="Convidar usuário"><ArenaUserForm profiles={assignableProfiles} /></SettingsDialogButton></div>
-        <form method="GET" action="/usuarios" className={viewStyles.user_search_form} role="search"><label htmlFor="user-search">Buscar por nome ou e-mail</label><div><input id="user-search" name="q" type="search" defaultValue={query} placeholder="Nome ou e-mail" /><button className={viewStyles.button_button_small} type="submit">Buscar</button>{query ? <a className={viewStyles.button_button_small} href="/usuarios">Limpar</a> : null}</div></form>
+        <div className={ui.toolbar}><h2 className="tw:m-0 tw:text-base tw:font-medium">Usuários</h2><SettingsDialogButton fixedSize={false} label="Convidar usuário"><ArenaUserForm profiles={assignableProfiles} /></SettingsDialogButton></div>
+        <form method="GET" action={baseHref.split("?")[0]} className={viewStyles.user_search_form} role="search">{baseHref.includes("section=users") ? <input type="hidden" name="section" value="users" /> : null}<label htmlFor="user-search">Buscar por nome ou e-mail</label><div><input id="user-search" name="q" type="search" defaultValue={query} placeholder="Nome ou e-mail" /><button className={viewStyles.button_button_small} type="submit">Buscar</button>{query ? <a className={viewStyles.button_button_small} href={baseHref}>Limpar</a> : null}</div></form>
         <p className={viewStyles.muted}>{members.length} {members.length === 1 ? "usuário encontrado" : "usuários encontrados"}</p>
         <div className={viewStyles.user_table_scroll}><table className={viewStyles.data_table}>
           <thead>
@@ -66,7 +67,7 @@ export async function ArenaUsersManagement({ arenaId, currentUserId, query = "" 
         </table></div>
         {!members.length ? <p className={viewStyles.muted}>Nenhum usuário corresponde à busca nesta arena.</p> : null}
       </section>
-      {invites.length ? <SectionCard title="Convites pendentes" description="O link de convite expira em 48 horas." hideHeading><div className={viewStyles.user_invites_list}><>{invites.map((invite) => <article key={invite.id} className={viewStyles.user_invite_row}><div><strong>{invite.name}</strong><span>{invite.email}</span></div><span>Válido até {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(invite.expiresAt)}</span><SafeActionForm action={revokeArenaInviteAction} successMessage="Convite revogado."><input type="hidden" name="inviteId" value={invite.id} /><button type="submit" className={viewStyles.button_button_small}>Revogar</button></SafeActionForm></article>)}</></div></SectionCard> : null}
+      {invites.length ? <SectionCard title="Convites pendentes" ><div className={viewStyles.user_invites_list}><>{invites.map((invite) => <article key={invite.id} className={viewStyles.user_invite_row}><div><strong>{invite.name}</strong><span>{invite.email}</span></div><span>Válido até {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(invite.expiresAt)}</span><SafeActionForm action={revokeArenaInviteAction} successMessage="Convite revogado."><input type="hidden" name="inviteId" value={invite.id} /><button type="submit" className={viewStyles.button_button_small}>Revogar</button></SafeActionForm></article>)}</></div></SectionCard> : null}
     </div>
   );
 }

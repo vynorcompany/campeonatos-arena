@@ -94,6 +94,7 @@ export const courtBookingSchema = z.object({
 export type CourtBookingActionResult = { error?: string; version?: string };
 
 export const visibleCourtBookingErrors = new Set([
+  "Esta quadra está inativa ou com reservas pausadas.",
   "Dados inválidos.",
   "Selecione a conta bancária do recebimento.",
   "Selecione uma conta bancária ativa desta arena.",

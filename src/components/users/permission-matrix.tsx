@@ -21,7 +21,7 @@ export function PermissionMatrix({ viewPermissions = [], editPermissions = [] }:
   return <fieldset ref={fieldsetRef} className={viewStyles.permission_matrix}>
     <legend>Permissões do perfil</legend>
     <div className={viewStyles.permission_matrix_heading}>
-      <p className={viewStyles.permission_matrix_help}>Marque somente as ações que este perfil poderá executar.</p>
+      <span className="tw:text-xs tw:text-[#52647a]">Acesso por módulo</span>
       <button type="button" className={viewStyles.button_button_small} onClick={selectAllPermissions}>Selecionar tudo</button>
     </div>
     <div className={viewStyles.permission_area_grid}>

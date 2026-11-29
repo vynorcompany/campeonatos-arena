@@ -15,8 +15,8 @@ test("portal event cards stay compact on desktop and balanced on mobile", () => 
   assert.match(styleRules("client-portal-event-posts", {"maxWidth":620}), /grid-template-columns: 1fr/);
 });
 
-test("portal management renders events as a fixed-width thumbnail feed", () => {
-  assert.match(styleRules("portal-event-post-list"), /display: grid[\s\S]*grid-template-columns: repeat\(auto-fill, minmax\(170px, 190px\)\)[\s\S]*row-gap: 12px[\s\S]*justify-content: start/);
-  assert.match(styleRules("portal-event-post-list", {"context":"img"}), /display: block[\s\S]*width: 100%[\s\S]*aspect-ratio: 4 \/ 5/);
-  assert.match(styleRules("portal-event-post-list", {maxWidth: 620}), /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+test("portal management uses compact rows with a thumbnail and reflowing actions", () => {
+  assert.match(styleRules("portal-event-post-list"), /grid-template-columns: 72px minmax\(0,1fr\)/);
+  assert.match(styleRules("portal-event-post-list", { context: "img" }), /width: 72px/);
+  assert.match(styleRules("portal-event-post-list"), /flex-wrap: wrap/);
 });

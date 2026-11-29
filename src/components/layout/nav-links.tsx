@@ -43,6 +43,7 @@ type NavLinksProps = {
   canManageFinancialSettings: boolean;
   canManageCourtSettings?: boolean;
   canManagePrinterSettings?: boolean;
+  canManageAccountGovernance?: boolean;
   financeView: { receivable: boolean; payable: boolean; reports: boolean };
   canEditStock: boolean;
   visibleModules: string[];
@@ -179,7 +180,7 @@ function NavIcon({ name }: { name: IconName }) {
   return <svg {...common} className={cx(name === "whatsapp" ? "nav-svg-whatsapp" : undefined)}>{paths[name]}</svg>;
 }
 
-export function NavLinks({ canManageUsers, canManageFinancialSettings, canManageCourtSettings = false, canManagePrinterSettings = false, financeView, canEditStock, visibleModules, whatsappUnreadCount, comandaRequestCount = 0, pollingScope = "" }: NavLinksProps) {
+export function NavLinks({ canManageUsers, canManageFinancialSettings, canManageCourtSettings = false, canManagePrinterSettings = false, canManageAccountGovernance = false, financeView, canEditStock, visibleModules, whatsappUnreadCount, comandaRequestCount = 0, pollingScope = "" }: NavLinksProps) {
   const pathname = usePathname() ?? "";
   const openItemsStorageKey = "arena:sidebar-open-items";
   const canSee = (module: string) => visibleModules.includes(module);
@@ -278,9 +279,11 @@ export function NavLinks({ canManageUsers, canManageFinancialSettings, canManage
     },
     { title: "Configurações", links: [{ href: "/configuracoes", label: "Configurações", icon: "building", children: [
       { href: "/configuracoes/dispositivos", label: "Dispositivos conectados" },
-      ...(canManagePrinterSettings ? [{ href: "/configuracoes/impressora", label: "Impressora" }, { href: "/configuracoes/politicas", label: "Cancelamento e reembolso" }, { href: "/configuracoes/privacidade", label: "Solicitações de privacidade" }] : []),
+      ...(canManagePrinterSettings ? [{ href: "/configuracoes/impressora", label: "Impressora" }] : []),
+      ...(canManageAccountGovernance ? [{ href: "/configuracoes/politicas", label: "Cancelamento e reembolso" }, { href: "/configuracoes/privacidade", label: "Solicitações de privacidade" }] : []),
       { href: "/arena", label: "Dados da Arena" },
       { href: "/arena?section=portal", label: "VX4" },
+      ...(canManageUsers ? [{ href: "/arena?section=integrations", label: "Integrações" }, { href: "/arena?section=users", label: "Usuários" }, { href: "/arena?section=profiles", label: "Perfis de usuário" }] : []),
       ...(canManageCourtSettings ? [{ href: "/configuracoes/checkin", label: "Check-in e QR Code" }, { href: "/agenda/configuracao", label: "Quadras e horários" }] : []),
             {
               href: "/financeiro/configuracoes",

@@ -3,7 +3,7 @@ import { sharedUtilities } from "@/components/ui/shared.utilities";
 export const viewStyles = {
   "profile_editor_page": [
     "profile-editor-page", "tw:grid", "tw:gap-y-[14px]", "tw:gap-x-[14px]",
-    "tw:max-w-[1240px]",
+    "tw:w-full", "tw:[&_input]:rounded-[5px]!", "tw:[&_button]:rounded-[5px]!",
   ].join(" "),
   "button_button_secondary_profile_page_back": [
     "button", "button-secondary", "profile-page-back", "tw:inline-flex",
@@ -37,7 +37,7 @@ export const viewStyles = {
     "profile-editor-form", "tw:grid", "tw:gap-y-[16px]", "tw:gap-x-[16px]",
   ].join(" "),
   "profile_editor_fields": [
-    "profile-editor-fields", "tw:grid", "tw:grid-cols-[minmax(220px,_.7fr)_minmax(320px,_1.3fr)]", "tw:viewport-620:grid-cols-[1fr]",
+    "profile-editor-fields", "tw:grid", "tw:grid-cols-[minmax(0,.7fr)_minmax(0,1.3fr)]", "tw:viewport-620:grid-cols-[1fr]",
     "tw:gap-y-[12px]", "tw:gap-x-[12px]", "tw:[&_input]:min-h-[34px]", "tw:[&_input]:pt-[7px]",
     "tw:[&_input]:pr-[9px]", "tw:[&_input]:pb-[7px]", "tw:[&_input]:pl-[9px]", "tw:[&_input]:text-[.78rem]",
   ].join(" "),

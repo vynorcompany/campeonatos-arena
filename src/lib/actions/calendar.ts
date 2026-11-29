@@ -9,6 +9,7 @@ export {
   updateScheduleSettingsAction,
   createCourtAction,
   updateCourtSettingsAction,
+  updateCourtStateAction,
   moveCourtAction,
   copyCourtConfigurationAction
 } from "@/lib/actions/calendar/settings";

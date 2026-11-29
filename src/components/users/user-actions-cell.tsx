@@ -39,8 +39,8 @@ export function UserActionsCell({
   const closeEditing = useCallback(() => setIsEditing(false), []);
   if (isEditing) {
     return (
-      <Modal title={`Editar ${name}`} open onClose={closeEditing}>
-        <SafeActionForm action={updateArenaUserAction} className="tw:grid tw:min-w-0 tw:gap-4" successMessage="Usuário atualizado." onSuccess={closeEditing}>
+      <Modal fixedSize={false} title={`Editar ${name}`} open onClose={closeEditing}>
+        <SafeActionForm action={updateArenaUserAction} className="tw:grid tw:min-w-0 tw:gap-4 tw:[&_input]:rounded-[5px]! tw:[&_select]:rounded-[5px]! tw:[&_button]:rounded-[5px]!" successMessage="Usuário atualizado." onSuccess={closeEditing}>
           <input type="hidden" name="userId" value={userId} /><input type="hidden" name="arenaRole" value={role} />
           <label className={ui.field}>Nome e sobrenome<input name="name" type="text" defaultValue={name} required /></label>
           <label className={ui.field}>E-mail<input name="email" type="email" defaultValue={email} required /></label>
@@ -111,7 +111,7 @@ export function UserActionsCell({
           </SafeActionForm>
         ) : null}
       </div>
-      <SettingsDialogButton label="Recuperar acesso" title={`Recuperar acesso de ${name}`} secondary><UserRecoveryForm userId={userId} /></SettingsDialogButton>
+      <SettingsDialogButton fixedSize={false} label="Recuperar acesso" title={`Recuperar acesso de ${name}`} secondary><UserRecoveryForm userId={userId} /></SettingsDialogButton>
     </div>
   );
 }

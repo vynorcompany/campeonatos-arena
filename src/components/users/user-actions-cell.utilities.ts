@@ -26,11 +26,7 @@ export const viewStyles = {
   "player_inline_actions": sharedUtilities.playerInlineActions,
   "player_inline_text_button_player_inline_text_button_save": sharedUtilities.playerInlineTextButtonPlayerInlineTextButtonSave,
   "player_inline_text_button": sharedUtilities.playerInlineTextButton,
-  "entity_actions_cell": [
-    "entity-actions-cell", "tw:flex", "tw:min-w-[0]", "tw:items-center",
-    "tw:viewport-1024:items-start", "tw:justify-between", "tw:gap-y-[14px]", "tw:gap-x-[14px]",
-    "tw:viewport-1024:flex-col",
-  ].join(" "),
+  entity_actions_cell: "entity-actions-cell tw:flex tw:min-w-0 tw:flex-wrap tw:items-center tw:gap-2",
   "user_row_actions": [
     "user-row-actions", "tw:inline-flex", "tw:items-center", "tw:gap-y-[8px]",
     "tw:gap-x-[8px]", "tw:flex-wrap",

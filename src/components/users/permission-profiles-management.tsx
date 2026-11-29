@@ -15,7 +15,7 @@ export function PermissionProfilesManagement({ profiles }: { profiles: { id: str
   });
 
   return <section className={ui.page} aria-label="Perfis de usuário">
-    <div className={ui.toolbar}><SettingsDialogButton label="Novo perfil">
+    <div className={ui.toolbar}><h2 className="tw:m-0 tw:text-base tw:font-medium">Perfis de usuário</h2><SettingsDialogButton fixedSize={false} label="Novo perfil">
       <form action={createPermissionProfileAction} className={viewStyles.permission_profile_create_form}>
         <label className={viewStyles.field}>Nome do perfil<input name="name" placeholder="Ex.: Recepção" minLength={2} required /></label>
         <label className={viewStyles.field}>Descrição<input name="description" placeholder="Ex.: Pode abrir e finalizar comandas" /></label>
@@ -24,7 +24,7 @@ export function PermissionProfilesManagement({ profiles }: { profiles: { id: str
     </SettingsDialogButton></div>
     <nav className={viewStyles.standard_list_permission_profiles_list} aria-label="Perfis disponíveis">
       <div className={viewStyles.standard_list_head} aria-hidden="true"><span>Perfil</span><span>Descrição</span><span>Usuários</span><span>Ação</span></div>
-      <>{orderedProfiles.map((profile) => <Link key={profile.id} href={`/arena/perfis/${profile.id}`} className={viewStyles.standard_list_row}><strong>{permissionProfileLabel(profile.name)}</strong><span>{profile.description || "Sem descrição"}</span><span className={viewStyles.permission_profile_members}>{profile.members.length ? profile.members.map(({ user }) => user.name).join(" · ") : "Nenhum usuário vinculado"}</span><span className={viewStyles.standard_list_action}>Configurar <b aria-hidden="true">›</b></span></Link>)}{!orderedProfiles.length ? <p className={viewStyles.standard_list_empty}>Nenhum perfil criado.</p> : null}</>
+      <>{orderedProfiles.map((profile) => <Link key={profile.id} href={`/arena/perfis/${profile.id}`} className={viewStyles.standard_list_row}><strong>{permissionProfileLabel(profile.name)}</strong><span>{profile.description || "Sem descrição"}</span><span className={viewStyles.permission_profile_members} title={profile.members.map(({ user }) => user.name).join(" · ")}>{profile.members.length} {profile.members.length === 1 ? "usuário" : "usuários"}</span><span className={viewStyles.standard_list_action}>Configurar <b aria-hidden="true">›</b></span></Link>)}{!orderedProfiles.length ? <p className={viewStyles.standard_list_empty}>Nenhum perfil criado.</p> : null}</>
 
     </nav>
   </section>;

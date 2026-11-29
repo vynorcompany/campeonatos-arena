@@ -2,6 +2,7 @@ import { createForeignArenaFixture } from './backend-foreign-fixtures.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID, createHash } from 'node:crypto';
 export async function assertAdminSettingsSmoke(db,origin,arenaId,cookie,staffId) {
+ const originalUser=await db.user.findUniqueOrThrow({where:{id:staffId},select:{systemRole:true}});
  const member=await db.arenaMember.findFirstOrThrow({where:{arenaId,userId:staffId}});
  const get=(area,suffix='')=>fetch(`${origin}/api/management/settings/${area}${suffix}`,{headers:{cookie}});
  const post=(operation,fields,requestOrigin='http://127.0.0.1:3014')=>fetch(`${origin}/api/management/settings/actions/${operation}`,{method:'POST',headers:{cookie,origin:requestOrigin,'content-type':'application/json'},body:JSON.stringify({fields})});
@@ -18,6 +19,9 @@ export async function assertAdminSettingsSmoke(db,origin,arenaId,cookie,staffId)
   await db.arenaMember.update({where:{id:member.id},data:{editPermissions:[]}});
   assert.equal((await get('printer')).status,404);assert.equal((await get('privacy')).status,404);assert.equal((await post('printer',{printerPaper:'A4',printerCopies:'2'})).status,403);
   await db.arenaMember.update({where:{id:member.id},data:{editPermissions:['arena:settings']}});
+  for(const area of ['policies','privacy'])assert.equal((await get(area)).status,403,'Arena accounts cannot manage central governance');
+  for(const operation of ['policies','privacy-respond','privacy-release'])assert.equal((await post(operation,{})).status,403);
+  await db.user.update({where:{id:staffId},data:{systemRole:'ADMIN'}});
   for(const area of ['printer','policies','privacy']){const response=await get(area);assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'private, no-store');const text=await response.text();for(const value of ['encryptedFocusTokens','contactHash',hash,foreign.message])assert.equal(text.includes(value),false);}
   assert.equal((await get('privacy','?arenaId='+other.id)).status,400);assert.equal((await get('privacy','?q=a&q=b')).status,400);assert.equal((await get('printer','?q=unexpected')).status,400);
   assert.equal((await post('printer',{printerPaper:'A4',printerCopies:'2'},'https://foreign.invalid')).status,403);assert.equal((await post('printer',{printerPaper:'A4',printerCopies:'2',arenaId:other.id})).status,400);
@@ -34,13 +38,12 @@ export async function assertAdminSettingsSmoke(db,origin,arenaId,cookie,staffId)
   assert.ok((await(await post('privacy-respond',{requestId:foreign.id,response:policy})).json()).error);
   assert.ok((await(await post('privacy-respond',{requestId:request.id,response:'Curta'})).json()).error);
   const replies=await Promise.all([post('privacy-respond',{requestId:request.id,response:policy}),post('privacy-respond',{requestId:request.id,response:policy})]);const outcomes=await Promise.all(replies.map(response=>response.json()));assert.equal(outcomes.filter(row=>row.error===null).length,1);assert.equal(await db.auditEvent.count({where:{arenaId,entityId:request.id,action:'PRIVACY_REQUEST_RESPONDED',actorId:staffId}}),1);assert.equal(await db.playerNotification.count({where:{playerId:player.id,title:'Resposta à sua solicitação de privacidade'}}),1);
-  assert.ok((await(await post('privacy-release',{referenceId:reference.id,reason:policy,confirmRelease:'on'})).json()).error,'Privacy release requires the financial permission too');
   await db.arenaMember.update({where:{id:member.id},data:{editPermissions:['arena:settings','finance:settings:manage']}});
   assert.ok((await(await post('privacy-release',{referenceId:reference.id,reason:policy})).json()).error);
   assert.deepEqual(await(await post('privacy-release',{referenceId:reference.id,reason:policy,confirmRelease:'on'})).json(),{error:null});
   assert.equal(await db.erasedContactReference.count({where:{arenaId,id:reference.id}}),0);const preserved=await db.financialEntry.findUniqueOrThrow({where:{id:receivable.id}});assert.equal(preserved.amountCents,8900);assert.equal(preserved.status,'PENDING');assert.equal(await db.financialSettlement.count({where:{financialEntryId:receivable.id}}),0);assert.equal(await db.auditEvent.count({where:{arenaId,entityId:reference.id,action:'RETAINED_CONTACT_RELEASED',actorId:staffId}}),1);
   assert.equal((await db.privacyRequest.findUniqueOrThrow({where:{id:foreign.id}})).status,'OPEN');
- } finally {await db.privacyRequest.delete({where:{id:foreign.id}});await db.arenaMember.update({where:{id:member.id},data:{viewPermissions:member.viewPermissions,editPermissions:member.editPermissions}});}
+ } finally {await db.user.update({where:{id:staffId},data:{systemRole:originalUser.systemRole}});await db.privacyRequest.delete({where:{id:foreign.id}});await db.arenaMember.update({where:{id:member.id},data:{viewPermissions:member.viewPermissions,editPermissions:member.editPermissions}});}
 }
 export async function assertDeviceSessionsSmoke(db,origin,cookie,staffId) {
  const rawToken=cookie.match(/padel_session=([^;]+)/)[1];const current=await db.session.findFirstOrThrow({where:{userId:staffId,token:createHash('sha256').update(rawToken).digest('hex')},select:{id:true}});

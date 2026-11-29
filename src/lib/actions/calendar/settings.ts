@@ -11,3 +11,5 @@ export async function createCourtAction(form:FormData){return runCourtSettingsMu
 export async function updateCourtSettingsAction(form:FormData){return runCourtSettingsMutation("court-update",form);}
 export async function moveCourtAction(form:FormData){return runCourtSettingsMutation("court-move",form);}
 export async function copyCourtConfigurationAction(form:FormData){return runCourtSettingsMutation("court-copy",form);}
+
+export async function updateCourtStateAction(form:FormData){return runCourtSettingsMutation("court-state",form);}

@@ -44,7 +44,7 @@ export async function resolvePublicBookingView(input: { arenaSlug: string; date?
       const occupied = occurrences.some((item) => item.occurrenceCourts.some((entry) => entry.courtId === court.id) && item.startsAt.getHours() * 60 + item.startsAt.getMinutes() <= minute && item.endsAt.getHours() * 60 + item.endsAt.getMinutes() > minute);
       const startsAt = new Date(selectedDate); startsAt.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
       const tooSoon = arenaWallClockToInstant(startsAt).getTime() < Date.now() + arena.onlineBookingLeadTimeMinutes * 60_000;
-      if (!rule || occupied || tooSoon) return [];
+      if (!court.reservationsEnabled || !rule || occupied || tooSoon) return [];
       const serviceDurations = bookingServices.flatMap(service => service.rules.minimumMinutes ? Array.from({ length: Math.floor(Math.max(...court.onlineDurationMinutes) / court.onlineSlotMinutes) }, (_, index) => (index + 1) * court.onlineSlotMinutes).filter(duration => servicePermitsInterval(service.rules, court.id, weekday, minute, duration) && peakServiceOccupancy(service.busy, minute, minute + duration) < service.limit) : []);
       const candidates = [...new Set([...court.onlineDurationMinutes, ...serviceDurations])].sort((a,b) => a-b);
       const occupiedIntervals = occurrences.filter(occurrence => occurrence.occurrenceCourts.some(entry => entry.courtId === court.id)).map(occurrence => ({ start:(occurrence.startsAt.getTime()-selectedDate.getTime())/60_000, end:(occurrence.endsAt.getTime()-selectedDate.getTime())/60_000 }));
