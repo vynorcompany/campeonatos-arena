@@ -1,8 +1,10 @@
 "use client";
+import { usePortalConfirmation } from "@/components/portal/action-confirmation";
 import { useState, useTransition } from "react";
 import { shareCheckinGameAction } from "@/lib/actions/checkin";
 
 export function ShareGameButton({ arenaSlug, occurrenceId, label = "Compartilhar jogo" }: { arenaSlug: string; occurrenceId: string; label?: string }) {
+  const confirm = usePortalConfirmation();
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState("");
   const [manualUrl, setManualUrl] = useState("");
@@ -17,7 +19,7 @@ export function ShareGameButton({ arenaSlug, occurrenceId, label = "Compartilhar
         try { await navigator.share({ title: "Check-in do nosso jogo", text: "Confira a quadra e o horário e confirme sua presença.", url }); return; }
         catch (error) { if (error instanceof Error && error.name === "AbortError") return; }
       }
-      try { await navigator.clipboard.writeText(url); setNotice("Link do jogo copiado."); }
+      try { await navigator.clipboard.writeText(url); if (confirm) confirm({ title: "Convite copiado!", message: "Link do jogo copiado. Envie aos seus convidados." }); else setNotice("Link do jogo copiado."); }
       catch { setManualUrl(url); setNotice("Copie o link do jogo abaixo."); }
     } catch { setNotice("Não foi possível compartilhar agora. Tente novamente."); }
   });

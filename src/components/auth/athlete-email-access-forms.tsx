@@ -1,4 +1,6 @@
 "use client";
+import { useEffect } from "react";
+import { usePortalConfirmation } from "@/components/portal/action-confirmation";
 import { useFormState } from "react-dom";
 import Link from "next/link";
 import { EmailInput } from "@/components/forms/email-input";
@@ -10,7 +12,7 @@ const initial: AthleteEmailAccessState = { error: null };
 const field = "tw:min-h-10 tw:w-full tw:min-w-0 tw:rounded-[5px] tw:border tw:border-[var(--portal-line,#cbd4df)] tw:bg-[var(--portal-surface,white)] tw:px-3 tw:py-2 tw:text-sm tw:font-normal tw:text-[var(--portal-ink,#202c3c)] tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-[#174983]";
 const label = "tw:grid tw:min-w-0 tw:gap-1.5 tw:text-xs tw:font-normal";
 const button = "tw:inline-flex tw:min-h-9 tw:w-fit tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-[5px] tw:border-0 tw:bg-[#087443] tw:px-4 tw:py-2 tw:text-sm tw:font-normal tw:text-white tw:hover:bg-[#065b34] tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-[#174983] tw:disabled:opacity-60";
-function Feedback({ state }: { state: AthleteEmailAccessState }) { return <>{state.error ? <p role="alert" className="tw:m-0 tw:text-sm tw:text-[#a02119] tw:dark:text-[#ffb9ab]">{state.error}</p> : null}{state.success ? <p role="status" className="tw:m-0 tw:text-sm tw:text-[#087443] tw:dark:text-[#79d7a8]">{state.success}</p> : null}</>; }
+function Feedback({ state }: { state: AthleteEmailAccessState }) { const confirm = usePortalConfirmation(); useEffect(() => { if (state.success) confirm?.({ message: state.success }); }, [state, confirm]); return <>{state.error ? <p role="alert" className="tw:m-0 tw:text-sm tw:text-[#a02119] tw:dark:text-[#ffb9ab]">{state.error}</p> : null}{state.success && !confirm ? <p role="status" className="tw:m-0 tw:text-sm tw:text-[#087443] tw:dark:text-[#79d7a8]">{state.success}</p> : null}</>; }
 
 export function AthleteRecoveryEmailSettings({ recoveryEmail, contactEmail }: { recoveryEmail?: string | null; contactEmail?: string }) {
   const [state, action] = useFormState(requestAthleteEmailVerificationAction, initial);

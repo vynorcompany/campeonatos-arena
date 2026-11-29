@@ -1,7 +1,7 @@
 import { sharedUtilities } from "@/components/ui/shared.utilities";
 /** Tailwind utilities scoped to this component. Semantic markers support state and DOM queries. */
 export const viewStyles = {
-  "agenda_online_settings_trigger": sharedUtilities.buttonButtonPrimaryButtonSmall + " tw:min-w-9 tw:px-2",
+  "agenda_online_settings_trigger": "tw:inline-flex tw:size-9 tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-[5px] tw:border-0 tw:bg-transparent tw:p-0 tw:text-[var(--brand)] tw:shadow-none tw:hover:text-[var(--brand-strong)] tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-[var(--brand)]",
   "button_button_small": sharedUtilities.buttonButtonSmall,
   "online_booking_link": "online-booking-link tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:border-y tw:border-[var(--line)] tw:py-3 tw:[&>div]:min-w-0 tw:[&_strong]:block tw:[&_strong]:text-xs tw:[&_code]:block tw:[&_code]:break-all tw:[&_code]:text-[11px] tw:[&_code]:text-[var(--muted)]",
   "online_booking_settings_form": "online-booking-settings-form tw:grid tw:grid-cols-[minmax(130px,180px)_minmax(180px,220px)] tw:items-start tw:gap-3 tw:viewport-620:grid-cols-1 tw:[&_label]:text-xs tw:[&_small]:text-[11px] tw:[&_textarea]:min-h-[80px] tw:[&_textarea]:p-2 tw:[&_textarea]:text-xs",

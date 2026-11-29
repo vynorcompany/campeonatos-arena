@@ -1,3 +1,4 @@
+import { PortalConfirmationProvider } from "@/components/portal/action-confirmation";
 import { portalPwaEnabled } from "@/lib/portal/pwa-policy";
 import { submenuTabs } from "@/components/ui/submenu-tabs";
 
@@ -18,7 +19,7 @@ import { AthletePortalWordmark } from "@/components/athlete-portal-wordmark";
 import { PortalPwaExperience } from "@/components/portal/portal-pwa-experience";
 import { PortalHome } from "@/components/portal/portal-home";
 import { ArenaSwitchIcon, PortalSidebar, PortalBottomNav } from "@/components/portal/portal-navigation";
-import { portalMenu } from "@/lib/portal/menu";
+import { portalMenu, resolvePortalSection } from "@/lib/portal/menu";
 import { cx } from "@/lib/ui/classes";
 import { viewStyles } from "./public-standings.utilities";
 import Link from "next/link";
@@ -265,23 +266,7 @@ export function PublicStandings({
     return <AthletePortalLoginLayout showInstallControl arena={{ name: arena.name, logoUrl: arena.athletePortalLogoUrl || arena.logoUrl }}>{authForm}</AthletePortalLoginLayout>;
 
   const portalVisibility = arena;
-  const requestedSection: string =
-    section === "leagues" && !portalVisibility.athletePortalShowLeagues
-      ? "profile"
-      : (section === "booking" || section === "schedule") && !directBooking && !portalVisibility.athletePortalShowBooking
-        ? "profile"
-        : section === "reservations" &&
-            !portalVisibility.athletePortalShowReservations && !arena.onlineBookingEnabled
-          ? "profile"
-          : section === "lessons" && !portalVisibility.athletePortalShowLessons
-            ? "profile"
-            : section === "classes" &&
-                !portalVisibility.athletePortalShowClasses
-              ? "profile"
-              : section === "radar" &&
-                  !portalVisibility.athletePortalShowDoublesRadar
-                ? "profile"
-              : section === "schedule" ? "booking" : section;
+  const requestedSection = resolvePortalSection(section, portalVisibility);
   const selectedLeagueTab: LeagueTab =
     leagueTab === "pairs" ||
     leagueTab === "ranking" ||
@@ -297,7 +282,7 @@ export function PublicStandings({
 
   // Panel consumers expect an image token; equal color stops keep their fill opaque and solid.
   return (
-    <FilterMemoryProvider scope={`portal:${arena.slug}:${portal?.playerId ?? ""}`}><PortalTheme className={`${portalPwaEnabled() ? "tw:pl-[env(safe-area-inset-left)] tw:pr-[env(safe-area-inset-right)] " : ""}portal-app tw:[color-scheme:light] tw:dark:[color-scheme:dark] tw:[&_button[type=submit]:not([data-portal-neutral])]:bg-[#087443]! tw:[&_button[type=submit]:not([data-portal-neutral])]:text-white! tw:[&_[data-portal-action]]:bg-[#087443]! tw:[&_[data-portal-action]]:text-white! tw:relative tw:isolate tw:[--panel:#fff] tw:[--text:#202c3c] tw:[--muted:#606874] tw:[--line:#e1e4e9] tw:[--line-strong:#91a6c4] tw:[--brand:#1e5ea8] tw:[--brand-strong:#174983] tw:dark:[--panel:#101c2d] tw:dark:[--text:#e9edf3] tw:dark:[--muted:#aab4c2] tw:dark:[--line:#293648] tw:[--portal-ink:#202c3c] tw:[--portal-muted:#606874] tw:[--portal-accent:#174983] tw:[--portal-surface:#fff] tw:[--portal-soft:#fff] tw:[--portal-line:#e1e4e9] tw:[--portal-selection-surface:#174983] tw:[--portal-selection-ink:#fff] tw:dark:[--portal-selection-surface:#174983] tw:dark:[--portal-selection-ink:#fff] tw:[--portal-warning-ink:#b64733] tw:[--portal-warning-surface:#fff3ed] tw:[--portal-panel-image:linear-gradient(#fff,#fff)] tw:[--portal-shadow:0_3px_16px_rgba(21,37,60,.04)] tw:dark:[--portal-ink:#e9edf3] tw:dark:[--portal-muted:#aab4c2] tw:dark:[--portal-accent:#a5bcdc] tw:dark:[--portal-surface:#101c2d] tw:dark:[--portal-soft:#213148] tw:dark:[--portal-line:#293648] tw:dark:[--portal-warning-ink:#ffb49a] tw:dark:[--portal-warning-surface:#422d24] tw:dark:[--portal-panel-image:linear-gradient(#101c2d,#101c2d)] tw:[&_*]:box-border tw:flex tw:min-h-dvh tw:min-w-0 tw:bg-white tw:text-[#202c3c] tw:dark:bg-[#091525] tw:dark:text-[#e9edf3]`}>
+    <PortalConfirmationProvider><FilterMemoryProvider scope={`portal:${arena.slug}:${portal?.playerId ?? ""}`}><PortalTheme className={`${portalPwaEnabled() ? "tw:pl-[env(safe-area-inset-left)] tw:pr-[env(safe-area-inset-right)] " : ""}portal-app tw:[color-scheme:light] tw:dark:[color-scheme:dark] tw:[&_button[type=submit]:not([data-portal-neutral])]:bg-[#087443]! tw:[&_button[type=submit]:not([data-portal-neutral])]:text-white! tw:[&_[data-portal-action]]:bg-[#087443]! tw:[&_[data-portal-action]]:text-white! tw:relative tw:isolate tw:[--panel:#fff] tw:[--text:#202c3c] tw:[--muted:#606874] tw:[--line:#e1e4e9] tw:[--line-strong:#91a6c4] tw:[--brand:#1e5ea8] tw:[--brand-strong:#174983] tw:dark:[--panel:#101c2d] tw:dark:[--text:#e9edf3] tw:dark:[--muted:#aab4c2] tw:dark:[--line:#293648] tw:[--portal-ink:#202c3c] tw:[--portal-muted:#606874] tw:[--portal-accent:#174983] tw:[--portal-surface:#fff] tw:[--portal-soft:#fff] tw:[--portal-line:#e1e4e9] tw:[--portal-selection-surface:#174983] tw:[--portal-selection-ink:#fff] tw:dark:[--portal-selection-surface:#174983] tw:dark:[--portal-selection-ink:#fff] tw:[--portal-warning-ink:#b64733] tw:[--portal-warning-surface:#fff3ed] tw:[--portal-panel-image:linear-gradient(#fff,#fff)] tw:[--portal-shadow:0_3px_16px_rgba(21,37,60,.04)] tw:dark:[--portal-ink:#e9edf3] tw:dark:[--portal-muted:#aab4c2] tw:dark:[--portal-accent:#a5bcdc] tw:dark:[--portal-surface:#101c2d] tw:dark:[--portal-soft:#213148] tw:dark:[--portal-line:#293648] tw:dark:[--portal-warning-ink:#ffb49a] tw:dark:[--portal-warning-surface:#422d24] tw:dark:[--portal-panel-image:linear-gradient(#101c2d,#101c2d)] tw:[&_*]:box-border tw:flex tw:min-h-dvh tw:min-w-0 tw:bg-white tw:text-[#202c3c] tw:dark:bg-[#091525] tw:dark:text-[#e9edf3]`}>
       <PortalAmbientBackground />
       <PortalSidebar items={menuItems} current={requestedSection === "booking" ? "schedule" : requestedSection} href={portalHref} arenaName={arena.name} logoUrl={arena.athletePortalLogoUrl || arena.logoUrl} />
       <main className={cx("athlete-portal-page tw:min-w-0 tw:flex-1 tw:pb-24 tw:min-[1100px]:pb-10", mobilePortalSkin)}>
@@ -346,7 +331,7 @@ export function PublicStandings({
       ) : null}
       {requestedSection === "lessons" || requestedSection === "classes" ? <nav className={cx("tw:hidden! tw:viewport-700:flex!", mobilePortalTabs)} aria-label="Menu de aulas">{portalVisibility.athletePortalShowLessons ? <Link aria-current={requestedSection === "lessons" ? "page" : undefined} className={cx(requestedSection === "lessons" ? "active" : "")} href={portalHref("lessons")}>Minhas aulas</Link> : null}{portalVisibility.athletePortalShowClasses ? <Link aria-current={requestedSection === "classes" ? "page" : undefined} className={cx(requestedSection === "classes" ? "active" : "")} href={portalHref("classes")}>Turmas</Link> : null}</nav> : null}
       {requestedSection === "home" ? (
-        <PortalHome home={home} name={currentClient.name} items={menuItems} href={portalHref} bookingHref={arenaBookingPath(arena.slug)} />
+        <PortalHome home={home} name={currentClient.name} items={menuItems} href={portalHref} bookingHref={portalHref("schedule")} />
       ) : requestedSection === "announcements" ? (
         <AnnouncementsFeed key={arena.slug} arenaSlug={arena.slug} />
       ) : requestedSection === "finance" ? (
@@ -377,7 +362,7 @@ export function PublicStandings({
           embedded
         />
       ) : requestedSection === "reservations" ? (
-        <PortalReservations bookingAvailable={arena.onlineBookingEnabled} reservations={reservations} arenaSlug={arena.slug} bookingHref={portalHref("schedule")} />
+        <PortalReservations bookingAvailable={arena.onlineBookingEnabled && arena.athletePortalShowBooking} reservations={reservations} arenaSlug={arena.slug} bookingHref={portalHref("schedule")} />
       ) : requestedSection === "lessons" ? (
         <><LessonCreditPortalPanel arenaSlug={arena.slug}/><LessonsPanel portal={portal} /></>
       ) : requestedSection === "classes" ? (
@@ -389,8 +374,8 @@ export function PublicStandings({
       )}
       {requestedSection === "profile" ? <div className="tw:flex tw:min-w-0 tw:flex-wrap tw:items-start tw:justify-between tw:gap-4"><details className="tw:min-w-0"><summary className="tw:min-h-9 tw:cursor-pointer tw:text-xs">Privacidade e termos</summary><div className="tw:pt-2"><ArenaLegalLinks arenaSlug={arena.slug} showCookieNotice={false}/></div></details><form action={logoutAthletePortalAction}><input type="hidden" name="arenaSlug" value={arena.slug}/><button type="submit" data-portal-neutral className="tw:min-h-9 tw:cursor-pointer tw:rounded-md tw:border-0 tw:bg-transparent tw:px-2 tw:py-2 tw:text-xs tw:font-normal tw:text-[#9c382d] tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-[#174983] tw:dark:text-[#ffb9ab] tw:dark:focus-visible:outline-[#a5caff]">Sair da conta</button></form></div> : null}
       </div>
-      <PortalBottomNav items={menuItems} bookingAvailable={arena.onlineBookingEnabled} safeArea={portalPwaEnabled()} current={requestedSection === "booking" ? "schedule" : requestedSection} href={portalHref} />
-      </main></PortalTheme></FilterMemoryProvider>
+      <PortalBottomNav items={menuItems} bookingAvailable={arena.onlineBookingEnabled && arena.athletePortalShowBooking} safeArea={portalPwaEnabled()} current={requestedSection === "booking" ? "schedule" : requestedSection} href={portalHref} />
+      </main></PortalTheme></FilterMemoryProvider></PortalConfirmationProvider>
   );
 }
 

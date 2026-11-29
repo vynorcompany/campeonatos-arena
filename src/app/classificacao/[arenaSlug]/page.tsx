@@ -1,3 +1,4 @@
+import { resolvePortalSection } from "@/lib/portal/menu";
 import { getPortalReservations } from "@/lib/services/portal-reservations";
 import { arenaBookingPath } from "@/lib/arena-booking-path";
 import { notFound, redirect } from "next/navigation";
@@ -43,10 +44,10 @@ export default async function PublicStandingsPage(
   const directBooking = searchParams?.section === "booking-direct";
   const alias = await getPortalAlias(params.arenaSlug);
   if (alias && alias !== params.arenaSlug) redirect(searchParams?.section === "booking" || directBooking ? arenaBookingPath(alias) : `/classificacao/${alias}`);
-  const section = directBooking ? "booking" : searchParams?.section === "schedule" || searchParams?.section === "home" || searchParams?.section === "announcements" || searchParams?.section === "finance" || searchParams?.section === "comandas" || searchParams?.section === "leagues" || searchParams?.section === "booking" || searchParams?.section === "reservations" || searchParams?.section === "lessons" || searchParams?.section === "classes" || searchParams?.section === "profile" || searchParams?.section === "teacher" || searchParams?.section === "radar" ? searchParams.section : "home";
-  const isSuper12 = section === "leagues" && searchParams?.eventTab === "super12";
+  const requestedSection = directBooking ? "booking" : searchParams?.section === "schedule" || searchParams?.section === "home" || searchParams?.section === "announcements" || searchParams?.section === "finance" || searchParams?.section === "comandas" || searchParams?.section === "leagues" || searchParams?.section === "booking" || searchParams?.section === "reservations" || searchParams?.section === "lessons" || searchParams?.section === "classes" || searchParams?.section === "profile" || searchParams?.section === "teacher" || searchParams?.section === "radar" ? searchParams.section : "home";
+  const isSuper12 = requestedSection === "leagues" && searchParams?.eventTab === "super12";
   const [data, { currentClient, athleteIdentity }] = await Promise.all([
-    section === "leagues" && !isSuper12 ? getArenaPublicStandings(params.arenaSlug, { ...searchParams, league: searchParams?.leagueCategory ?? searchParams?.league }) : null,
+    requestedSection === "leagues" && !isSuper12 ? getArenaPublicStandings(params.arenaSlug, { ...searchParams, league: searchParams?.leagueCategory ?? searchParams?.league }) : null,
     getPublicPlayerContext(params.arenaSlug),
   ]);
   const arena = data?.arena ?? (await getPublicArenaShell(params.arenaSlug));
@@ -54,6 +55,7 @@ export default async function PublicStandingsPage(
     notFound();
   }
 
+  const section = resolvePortalSection(requestedSection, arena);
   const needsPortalData = section === "leagues" || section === "lessons" || section === "classes" || section === "teacher";
   const [portal, home, finance, comandas, radar, super12, notifications, reservations] = currentClient ? await Promise.all([
     needsPortalData && !isSuper12 ? getPublicLeaguePortal(params.arenaSlug, currentClient.playerId, searchParams?.leagueCategory) : null,
@@ -61,7 +63,7 @@ export default async function PublicStandingsPage(
     section === "finance" || section === "profile" ? getPublicClientFinance(params.arenaSlug, currentClient.playerId) : null,
     (section === "comandas" || section === "finance") ? getPublicClientComandas(params.arenaSlug, currentClient.playerId) : null,
     section === "radar" ? getPublicDoublesRadar(params.arenaSlug, currentClient.playerId, { gender: searchParams?.radarGender, category: searchParams?.radarCategory, athleteId: searchParams?.athlete }) : null,
-    isSuper12 ? getPublicSuper12(params.arenaSlug, currentClient.playerId, searchParams?.super12) : null,
+    section === "leagues" && isSuper12 ? getPublicSuper12(params.arenaSlug, currentClient.playerId, searchParams?.super12) : null,
     getAthletePortalNotifications(params.arenaSlug, currentClient.playerId),
     section === "reservations" ? getPortalReservations(params.arenaSlug) : [],
   ]) : [null, null, null, null, null, null, [], []];

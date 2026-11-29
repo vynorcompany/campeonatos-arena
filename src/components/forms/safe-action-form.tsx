@@ -1,4 +1,5 @@
 "use client";
+import { usePortalConfirmation } from "@/components/portal/action-confirmation";
 import { Modal } from "@/components/ui/modal";
 
 import { viewStyles } from "./safe-action-form.utilities";
@@ -45,6 +46,7 @@ export function SafeActionForm({
   onSuccess,
   validate,
 }: SafeActionFormProps) {
+  const portalConfirmation = usePortalConfirmation();
   const formRef = useRef<HTMLFormElement>(null);
   const formId = useId();
   const router = useRouter();
@@ -110,7 +112,8 @@ export function SafeActionForm({
               setError(result.error);
               return;
             }
-            setSuccess(successMessage);
+            if (portalConfirmation) portalConfirmation({ message: successMessage });
+            else setSuccess(successMessage);
             onSuccess?.();
             setIsConfirming(false);
             setConfirmValue("");
