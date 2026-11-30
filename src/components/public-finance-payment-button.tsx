@@ -19,7 +19,8 @@ export function PublicFinancePaymentButton({ arenaSlug, entryId, paymentUrl }: {
         data.set("arenaSlug", arenaSlug);
         data.set("entryId", entryId);
         const result = await startPublicFinancialEntryPaymentAction(data);
-        window.location.assign(result.checkoutUrl);
+        if (!result.ok) { setMessage(result.error); return; }
+      window.location.assign(result.checkoutUrl);
       } catch (error) {
         setMessage(error instanceof Error ? error.message : "Não foi possível abrir o pagamento.");
       }
