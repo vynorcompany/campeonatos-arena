@@ -33,7 +33,7 @@ export function Modal({ title, open, onClose, children, width = "tw:max-w-[620px
     const previous = document.activeElement as HTMLElement | null;
     if (modalLocks++ === 0) { previousBodyOverflow = document.body.style.overflow; document.body.style.overflow = "hidden"; }
     const focusable = () => Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled):not([type=hidden]), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]') ?? []).filter(node => node.getClientRects().length);
-    (panel.current?.querySelector<HTMLElement>("[data-modal-autofocus]") ?? focusable()[0] ?? panel.current)?.focus();
+    (panel.current?.querySelector<HTMLElement>("[data-modal-autofocus]") ?? focusable()[0] ?? panel.current)?.focus({ preventScroll: true });
     const key = (event: KeyboardEvent) => {
       const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]');
       if (dialogs[dialogs.length - 1] !== panel.current) return;
@@ -46,7 +46,7 @@ export function Modal({ title, open, onClose, children, width = "tw:max-w-[620px
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", key, true);
-    return () => { if (--modalLocks === 0) document.body.style.overflow = previousBodyOverflow; document.removeEventListener("keydown", key, true); if (previous?.isConnected) previous.focus(); };
+    return () => { if (--modalLocks === 0) document.body.style.overflow = previousBodyOverflow; document.removeEventListener("keydown", key, true); if (previous?.isConnected) previous.focus({ preventScroll: true }); };
   }, [open, mounted]);
   // A keyboard or landscape phone can leave too little room for fixed header/footer rows.
   const scrollWhole = fixedSize && viewport !== null && viewport.height < 320;

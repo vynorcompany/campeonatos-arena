@@ -306,7 +306,9 @@ export function PublicStandings({
           </nav>
         </div>
       ) : null}
-      <AthletePortalPrefetch hrefs={[portalHref("home"), portalHref("reservations")]} />
+      <AthletePortalPrefetch hrefs={menuItems
+        .slice().sort((a, b) => ["leagues", "comandas", "finance"].indexOf(b.section) - ["leagues", "comandas", "finance"].indexOf(a.section))
+        .map(item => portalHref(item.section))} />
       {requestedSection === "lessons" || requestedSection === "classes" ? (
         <nav
           className={cx(viewStyles.athlete_portal_league_nav_athlete_portal_learning_tabs, "tw:viewport-700:hidden!")}
