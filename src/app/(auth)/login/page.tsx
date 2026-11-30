@@ -1,3 +1,4 @@
+import { mobileFormControls } from "@/components/ui/mobile-form-controls";
 import Link from "next/link";
 import { LoginForm } from "@/components/forms/login-form";
 import { AthletePortalWordmark } from "@/components/athlete-portal-wordmark";
@@ -6,7 +7,7 @@ import { redirectIfAuthenticated } from "@/lib/auth/actions";
 export default async function LoginPage() {
   await redirectIfAuthenticated();
 
-  return <div className="tw:grid tw:min-h-dvh tw:min-w-0 tw:content-center tw:gap-8 tw:bg-[#102d51] tw:bg-[linear-gradient(90deg,rgba(7,25,47,.78),rgba(7,25,47,.28)),url('/images/padel-night.webp')] tw:bg-cover tw:bg-center tw:px-6 tw:py-8 tw:font-normal tw:text-[#202c3c] tw:[&_*]:box-border tw:min-[760px]:grid-cols-[minmax(0,1fr)_360px] tw:min-[760px]:content-stretch tw:min-[760px]:gap-[7vw] tw:min-[760px]:px-[7vw] tw:min-[760px]:py-10">
+  return <div className={`${mobileFormControls} tw:grid tw:min-h-dvh tw:min-w-0 tw:content-center tw:gap-8 tw:bg-[#102d51] tw:bg-[linear-gradient(90deg,rgba(7,25,47,.78),rgba(7,25,47,.28)),url('/images/padel-night.webp')] tw:bg-cover tw:bg-center tw:px-6 tw:py-8 tw:font-normal tw:text-[#202c3c] tw:[&_*]:box-border tw:min-[760px]:grid-cols-[minmax(0,1fr)_360px] tw:min-[760px]:content-stretch tw:min-[760px]:gap-[7vw] tw:min-[760px]:px-[7vw] tw:min-[760px]:py-10`}>
     <aside aria-label="VX4" className="tw:min-w-0 tw:py-4">
       <div className="tw:mx-auto tw:flex tw:w-[250px] tw:max-w-full tw:items-center tw:gap-5 tw:min-[760px]:mx-0 tw:min-[760px]:w-[270px]">
         <span aria-hidden="true" className="tw:h-px tw:flex-1 tw:bg-[#90abc7]"/>
