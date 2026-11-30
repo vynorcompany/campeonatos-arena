@@ -1003,11 +1003,12 @@ async function main() {
               const before=await db.scheduleOccurrence.count({where:{arenaId:arenaA.id,sourceType:"ONLINE_BOOKING"}});
               await clickElement('form:has([aria-label="Etapas da reserva"]) button[data-portal-action]');
               await pause(400);
-              const review=await send("Runtime.evaluate",{expression:`({review:Boolean(document.querySelector('[aria-label="Revisão da reserva"]')),total:document.querySelector('output[aria-label="Valor total da reserva"]')?.textContent})`,returnByValue:true});
+              const review=await send("Runtime.evaluate",{expression:`(() => { const review=document.querySelector('[aria-label="Revisão da reserva"]'); const dialog=review?.closest('[role="dialog"]'); const box=dialog?.getBoundingClientRect(); const edit=dialog?.querySelector('[data-booking-edit]')?.getBoundingClientRect(); return {review:Boolean(review),total:document.querySelector('output[aria-label="Valor total da reserva"]')?.textContent,mobile:innerWidth<=700,dialog:Boolean(dialog),fits:!dialog||(box.top>=0&&box.left>=0&&box.right<=innerWidth+1&&box.bottom<=innerHeight+1&&edit.bottom<=box.bottom),scrollTop:dialog?review.parentElement.scrollTop:0}; })()`,returnByValue:true});
               if(!review.result.value.review||review.result.value.total!==layout.total||before!==await db.scheduleOccurrence.count({where:{arenaId:arenaA.id,sourceType:"ONLINE_BOOKING"}}))throw new Error(`${label}: revisão alterou o total ou enviou uma reserva antes da confirmação.`);
+              if(review.result.value.mobile&&(!review.result.value.dialog||!review.result.value.fits||review.result.value.scrollTop!==0))throw new Error(`${label}: revisão mobile deve abrir no topo de um modal com ações visíveis.`);
               const reviewShot=await send("Page.captureScreenshot",{format:"png",fromSurface:true});
               await writeFile(`${outputDir}/${label}-revisao.png`,Buffer.from(reviewShot.data,"base64"));
-              await clickElement('[aria-label="Revisão da reserva"] button');
+              await clickElement('[data-booking-edit]');
               await pause(200);
               const dateNavigation=await send("Runtime.evaluate",{expression:`(() => { const selected=document.querySelector('a[data-booking-date][aria-current="date"]'); const next=document.querySelector('nav[aria-label="Dias próximos"] a[data-booking-date]:not([aria-current])'); if(!selected||!next)return null; window.__bookingDocumentMarker="same-document"; const before={url:location.href,original:selected.href,target:next.href}; next.click(); return before; })()`,returnByValue:true});
               if(!dateNavigation.result.value)throw new Error(`${label}: seletor de dias ausente.`);

@@ -46,11 +46,12 @@ export default async function PublicStandingsPage(
   if (alias && alias !== params.arenaSlug) redirect(searchParams?.section === "booking" || directBooking ? arenaBookingPath(alias) : `/classificacao/${alias}`);
   const requestedSection = directBooking ? "booking" : searchParams?.section === "schedule" || searchParams?.section === "home" || searchParams?.section === "announcements" || searchParams?.section === "finance" || searchParams?.section === "comandas" || searchParams?.section === "leagues" || searchParams?.section === "booking" || searchParams?.section === "reservations" || searchParams?.section === "lessons" || searchParams?.section === "classes" || searchParams?.section === "profile" || searchParams?.section === "teacher" || searchParams?.section === "radar" ? searchParams.section : "home";
   const isSuper12 = requestedSection === "leagues" && searchParams?.eventTab === "super12";
-  const [data, { currentClient, athleteIdentity }] = await Promise.all([
+  const [data, { currentClient, athleteIdentity }, arenaShell] = await Promise.all([
     requestedSection === "leagues" && !isSuper12 ? getArenaPublicStandings(params.arenaSlug, { ...searchParams, league: searchParams?.leagueCategory ?? searchParams?.league }) : null,
     getPublicPlayerContext(params.arenaSlug),
+    requestedSection === "leagues" && !isSuper12 ? null : getPublicArenaShell(params.arenaSlug),
   ]);
-  const arena = data?.arena ?? (await getPublicArenaShell(params.arenaSlug));
+  const arena = data?.arena ?? arenaShell;
   if (!arena) {
     notFound();
   }

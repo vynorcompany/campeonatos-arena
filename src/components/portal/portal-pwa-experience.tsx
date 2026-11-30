@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
+import { Modal } from "@/components/ui/modal";
 import { usePortalPwa } from "./portal-pwa-provider";
 
 export function PortalPwaExperience({ showInstallControl, compact = false }: { showInstallControl: boolean; compact?: boolean }) {
   const pwa = usePortalPwa();
+  const [helpOpen, setHelpOpen] = useState(false);
   if (!pwa) return null;
   if (!showInstallControl) {
     return !pwa.online ? <div role="status" aria-atomic="true" className="tw:flex tw:items-start tw:gap-2 tw:rounded-[5px] tw:border tw:border-[#c69b35] tw:bg-[#fff8e7] tw:px-3 tw:py-2.5 tw:text-sm tw:text-[#654500] tw:dark:border-[#8f773f] tw:dark:bg-[#332b17] tw:dark:text-[#ffe2a1]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="tw:mt-0.5 tw:size-5 tw:shrink-0" aria-hidden="true"><path d="m3 3 18 18M2 8a16 16 0 0 1 3-2m4-1a16 16 0 0 1 13 3M5 12a11 11 0 0 1 4-2m5 0a11 11 0 0 1 5 2M8 16a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r=".7"/></svg><span>Sem conexão. Conecte-se à internet para consultar e atualizar seus dados.</span></div> : null;
@@ -17,7 +20,10 @@ export function PortalPwaExperience({ showInstallControl, compact = false }: { s
     : "tw:inline-flex tw:items-center tw:gap-2";
   const label = compact ? "Instalar VX4" : "Instalar aplicativo";
   return <section aria-label="Instalar VX4" className={`${compact ? "tw:grid tw:justify-items-end " : ""}tw:min-[1100px]:hidden tw:[@media(display-mode:standalone)]:hidden tw:min-w-0 tw:text-[#202c3c] tw:dark:text-[#e9edf3]`}>
-    {pwa.canInstall ? <button type="button" onClick={() => void pwa.install()} disabled={pwa.installing || !pwa.online} className={controlClass}><span className={faceClass}><InstallIcon compact={compact}/>{pwa.installing ? "Abrindo instalação…" : label}</span></button> : <details className="tw:w-full tw:min-w-0"><summary className={`${controlClass} ${compact ? "tw:ml-auto" : ""} tw:list-none tw:[&::-webkit-details-marker]:hidden`}><span className={faceClass}><InstallIcon compact={compact}/>{label}{!compact ? <svg className="tw:size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg> : null}</span></summary><p className="tw:mt-2 tw:mb-0 tw:max-w-prose tw:text-sm tw:leading-relaxed">{pwa.platform === "ios" ? "No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início. Se necessário, abra este endereço no Safari." : pwa.platform === "android" ? "No menu do navegador, escolha Instalar aplicativo ou Adicionar à tela inicial." : "No menu do navegador, procure Instalar aplicativo. Se a opção não aparecer, use um navegador compatível, como Chrome ou Edge."}</p></details>}
+    <button type="button" onClick={() => { if (pwa.canInstall && pwa.platform !== "ios") void pwa.install(); else setHelpOpen(true); }} disabled={pwa.installing || !pwa.online} className={controlClass}><span className={faceClass}><InstallIcon compact={compact}/>{pwa.installing ? "Abrindo instalação…" : label}</span></button>
+    <Modal title={pwa.platform === "ios" ? "Instalar VX4 no iPhone" : "Instalar VX4"} open={helpOpen} onClose={() => setHelpOpen(false)} fixedSize={false} width="tw:max-w-[420px]" footer={<button type="button" onClick={() => setHelpOpen(false)} className="tw:ml-auto tw:flex tw:min-h-11 tw:items-center tw:justify-center tw:rounded-[5px] tw:border-0 tw:bg-[#087443] tw:px-5 tw:text-sm tw:font-normal tw:text-white tw:hover:bg-[#065b35]">Entendi</button>}>
+      <ol className="tw:m-0 tw:grid tw:list-decimal tw:gap-4 tw:pl-5 tw:text-sm tw:leading-relaxed tw:text-[#202c3c]">{pwa.platform === "ios" ? <><li>Abra este portal no <strong>Safari</strong>.</li><li>Toque em <strong>Compartilhar</strong> <svg aria-label="Ícone Compartilhar" role="img" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="tw:inline-block tw:size-5 tw:align-middle tw:text-[#174983]"><path d="M12 16V3m-4 4 4-4 4 4M7 11H4v10h16V11h-3"/></svg>. Dependendo da versão, essa opção fica no menu do navegador.</li><li>Escolha <strong>Adicionar à Tela de Início</strong> e confirme em <strong>Adicionar</strong>. Se aparecer, mantenha <strong>Abrir como App da Web</strong> ativado.</li></> : <><li>Abra o menu do navegador.</li><li>Escolha <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</li><li>Confirme a instalação do VX4.</li></>}</ol>
+    </Modal>
     {pwa.error ? <p role="status" className="tw:mt-2 tw:mb-0 tw:text-sm tw:text-[#a23223] tw:dark:text-[#ffb9ab]">{pwa.error}</p> : null}
   </section>;
 }
