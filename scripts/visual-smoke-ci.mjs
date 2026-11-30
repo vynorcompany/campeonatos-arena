@@ -886,6 +886,14 @@ async function main() {
     }
     console.log("Login real do administrador fictício, acesso ao WhatsApp e isolamento entre arenas validados.");
 
+    for (const responsive of [{name:"phone-small",width:320,height:568},{name:"phone-landscape",width:844,height:390},{name:"tablet",width:1024,height:768}]) {
+      await visit("/agenda", responsive, arenaA.id, `responsive-admin-${responsive.name}`);
+      const layout = await send("Runtime.evaluate", {expression:`(() => { const menu=document.querySelector('button[aria-label="Abrir menu"]'); const sidebar=document.querySelector('#arena-mobile-navigation'); const next=document.querySelector('a[aria-label="Próximo dia"]'); const rect=next?.getBoundingClientRect(); return {menu:menu?.getBoundingClientRect().width>0,drawerHidden:getComputedStyle(sidebar).visibility==="hidden",nextFits:rect?.left>=0&&rect?.right<=innerWidth}; })()`,returnByValue:true});
+      if(!layout.result.value.menu||!layout.result.value.drawerHidden||!layout.result.value.nextFits)throw new Error(`Navegação gerencial não se adaptou a ${responsive.name}: ${JSON.stringify(layout.result.value)}`);
+      await clickElement('button[aria-label="Abrir menu"]');
+      await clickElement('button[aria-label="Fechar menu lateral"]');
+    }
+
     await send("Network.clearBrowserCookies");
     const athleteToken = createHash("sha256").update(`goal-player:${sessionToken}`).digest("hex");
     const portalCookie = `arena_player_session=${athleteToken}`;
@@ -992,6 +1000,18 @@ async function main() {
           await writeFile(`${outputDir}/${label}.png`, Buffer.from(shot.data, "base64"));
           if (metrics.path !== "/home" || !metrics.authenticated || metrics.main.trim().length < 40 || metrics.scrollWidth > metrics.width + 1 || /Algo saiu do fluxo|Application error|Internal Server Error/i.test(metrics.body) || metrics.body.includes("Receita beta GOAL")) {
             throw new Error(`${label}: portal inválido: ${JSON.stringify({ path: metrics.path, authenticated: metrics.authenticated, mainLength: metrics.main.trim().length, width: metrics.width, scrollWidth: metrics.scrollWidth })}`);
+          }
+          if (view.label === "inicio" && viewport.name === "mobile") {
+            for (const size of [{width:320,height:568},{width:360,height:640},{width:430,height:932},{width:844,height:390}]) {
+              await send("Emulation.setDeviceMetricsOverride",{...size,deviceScaleFactor:1,mobile:true}); await pause(100);
+              const fit=await send("Runtime.evaluate",{expression:`(() => { const nav=document.querySelector('nav[aria-label="Atalhos principais"]'); return document.documentElement.scrollWidth<=innerWidth+1&&[...nav.querySelectorAll('a')].every(a=>{const r=a.getBoundingClientRect(),s=a.querySelector('span').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&s.left>=r.left&&s.right<=r.right+1}); })()`,returnByValue:true});
+              if(!fit.result.value)throw new Error(`Atalhos do portal ultrapassam a tela em ${size.width}px/${theme}.`);
+            }
+            await send("Emulation.setDeviceMetricsOverride",{width:viewport.width,height:viewport.height,deviceScaleFactor:1,mobile:true});
+          }
+          if(view.label === "perfil" && viewport.name === "mobile") {
+            const readable=await send("Runtime.evaluate",{expression:`[...document.querySelectorAll('main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),main textarea,main select')].filter(el=>el.getBoundingClientRect().width>8).every(el=>parseFloat(getComputedStyle(el).fontSize)>=16)`,returnByValue:true});
+            if(!readable.result.value)throw new Error("Campos do perfil ficaram pequenos no celular.");
           }
           if (view.label === "reservar") {
             const bookingLayout = await send("Runtime.evaluate", {
