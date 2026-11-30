@@ -307,7 +307,7 @@ export function PublicStandings({
         </div>
       ) : null}
       <AthletePortalPrefetch hrefs={menuItems
-        .slice().sort((a, b) => ["leagues", "comandas", "finance"].indexOf(b.section) - ["leagues", "comandas", "finance"].indexOf(a.section))
+        .slice().sort((a, b) => ["leagues", "comandas", "finance", "teacher"].indexOf(b.section) - ["leagues", "comandas", "finance", "teacher"].indexOf(a.section))
         .map(item => portalHref(item.section))} />
       {requestedSection === "lessons" || requestedSection === "classes" ? (
         <nav

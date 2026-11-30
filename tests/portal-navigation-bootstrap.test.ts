@@ -45,3 +45,7 @@ test("anonymous Portal does not request private section data",async()=>{
   const page=load({getPublicPlayerContext:async()=>({currentClient:null,athleteIdentity:null})});await page.render("finance");
   assert.equal(page.calls.some(call=>["getPublicClientFinance","getPublicClientComandas","getAthletePortalNotifications"].includes(call.name)),false);
 });
+
+test("only the teacher screen requests the smaller teaching projection",async()=>{
+ for(const section of ["teacher","lessons","classes","leagues"]){const page=load({getArenaPublicStandings:async()=>({arena:{slug:"arena"}})});await page.render(section);const call=page.calls.find(call=>call.name==="getPublicLeaguePortal");assert.equal(call?.args[3],section==="teacher"?"teacher":undefined);}
+});
