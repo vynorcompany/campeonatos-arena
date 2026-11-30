@@ -3,7 +3,7 @@ const text=z.string(),n=z.number().int(),b=z.boolean(),identity=z.object({id:tex
 const format=z.enum(["LEAGUE","THREE_GROUPS","FOUR_GROUPS","SIMPLE","TRIO"]);
 const schedule=z.object({weekday:n,startTime:text,capacity:n}).strict();
 const namedSchedule=z.object({id:text,title:text,when:text,status:text}).strict();
-export const portalLeagueQuerySchema=z.object({arenaSlug:text.trim().min(1).max(160),categoryId:text.max(160).optional()}).strict();
+export const portalLeagueQuerySchema=z.object({arenaSlug:text.trim().min(1).max(160),categoryId:text.max(160).optional(),scope:z.literal("teacher").optional()}).strict();
 export const portalLeagueSchema=z.object({
  playerId:text,arenaSlug:text,makeupEnabled:b,
  leagueCategories:z.array(z.object({id:text,format,label:text,member:b,registrationFeeCents:n}).strict()),

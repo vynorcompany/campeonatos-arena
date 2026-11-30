@@ -41,7 +41,9 @@ export async function getPublicLeaguePortal(
   arenaSlug: string,
   playerId: string,
   requestedCategoryId?: string,
+  scope?: "teacher",
 ) {
+  const teacherOnly = scope === "teacher";
   const arena = await prisma.arena.findUnique({
     where: { slug: arenaSlug },
     select: {
@@ -60,7 +62,7 @@ export async function getPublicLeaguePortal(
   const db = arenaDatabase(arena.id);
   const linkedPlayerIds = await getPublicLinkedPlayerIds(arena.id, playerId);
   if (!linkedPlayerIds.length) return null;
-  const ownPairs = await db.categoryPair.findMany({
+  const ownPairs = teacherOnly ? [] : await db.categoryPair.findMany({
     where: {
       active: true,
       players: { some: { playerId: { in: linkedPlayerIds } } },
@@ -88,7 +90,7 @@ export async function getPublicLeaguePortal(
     },
     orderBy: { createdAt: "asc" },
   });
-  const challenges = await db.leagueMatchProposal.findMany({
+  const challenges = teacherOnly ? [] : await db.leagueMatchProposal.findMany({
     where: {
       OR: [
         { proposerPairId: { in: ownPairs.map((pair) => pair.id) } },
@@ -124,22 +126,22 @@ export async function getPublicLeaguePortal(
     classGroups,
   ] = await withArenaTransaction(arena.id, (tx) =>
     Promise.all([
-      tx.playerNotification.findMany({
+      teacherOnly ? [] : tx.playerNotification.findMany({
         where: { playerId, player: { arenaId: arena.id, active: true }, readAt: null, type: "LEAGUE_MATCH" },
         orderBy: { createdAt: "desc" },
         take: 8,
         select: { id: true, title: true, message: true, href: true, createdAt: true },
       }),
-      tx.leagueMedicalSubstitutionRequest.findMany({
+      teacherOnly ? [] : tx.leagueMedicalSubstitutionRequest.findMany({
         where: { requestedByPlayerId: playerId, status: "PENDING" },
         select: { pairId: true },
       }),
-      tx.player.findMany({
+      teacherOnly ? [] : tx.player.findMany({
         where: { arenaId: arena.id, active: true },
         orderBy: { name: "asc" },
         select: { id: true, name: true },
       }),
-      tx.leagueCycle.findMany({
+      teacherOnly ? [] : tx.leagueCycle.findMany({
         where: {
           status: "OPEN",
           competition: { category: { tournament: { arenaId: arena.id } } },
@@ -152,7 +154,7 @@ export async function getPublicLeaguePortal(
         },
         orderBy: { referenceMonth: "desc" },
       }),
-      tx.scheduleOccurrence.findMany({
+      teacherOnly ? [] : tx.scheduleOccurrence.findMany({
         where: {
           arenaId: arena.id,
           startsAt: { gte: arenaNow },
@@ -165,7 +167,7 @@ export async function getPublicLeaguePortal(
         orderBy: { startsAt: "asc" },
         take: 12,
       }),
-      tx.student.findFirst({
+      teacherOnly ? null : tx.student.findFirst({
         where: { arenaId: arena.id, playerId },
         include: {
           subscriptions: {
@@ -202,7 +204,7 @@ export async function getPublicLeaguePortal(
           },
         },
       }),
-      tx.scheduleOccurrence.findMany({
+      teacherOnly ? [] : tx.scheduleOccurrence.findMany({
         where: {
           arenaId: arena.id,
           startsAt: { gte: arenaNow },
@@ -213,7 +215,7 @@ export async function getPublicLeaguePortal(
         orderBy: { startsAt: "asc" },
         take: 48,
       }),
-      tx.teacher.findMany({
+      teacherOnly ? [] : tx.teacher.findMany({
         where: { arenaId: arena.id, active: true },
         orderBy: { name: "asc" },
         select: { id: true, name: true },
@@ -302,7 +304,7 @@ export async function getPublicLeaguePortal(
           },
         },
       }),
-      tx.classGroup.findMany({
+      teacherOnly ? [] : tx.classGroup.findMany({
         where: { arenaId: arena.id, active: true },
         include: {
           teacher: { select: { id: true, name: true } },
@@ -320,6 +322,7 @@ export async function getPublicLeaguePortal(
       }),
     ]),
   );
+  if (teacherOnly && !teacherManagement) return null;
   const occurrences = await withArenaTransaction(arena.id, (tx) =>
     tx.scheduleOccurrence.findMany({
       where: {
@@ -333,7 +336,7 @@ export async function getPublicLeaguePortal(
       include: { occurrenceCourts: true },
     }),
   );
-  const leagueCompetitions = await db.categoryCompetition.findMany({
+  const leagueCompetitions = teacherOnly ? [] : await db.categoryCompetition.findMany({
     where: portalEventCompetitionWhere(arena.id, linkedPlayerIds),
     orderBy: [
       { category: { tournament: { name: "asc" } } },
@@ -446,7 +449,7 @@ export async function getPublicLeaguePortal(
         match.manualStatus === "FINISHED" ||
         (selectedLeagueCompetition.format !== "TRIO" && match.homeScore !== null && match.awayScore !== null),
     })) ?? [];
-  const slots = arena.courts
+  const slots = teacherOnly ? [] : arena.courts
     .flatMap((court) =>
       Array.from({ length: 7 }, (_, dayOffset) => {
         const date = new Date(arenaNow);
@@ -547,7 +550,7 @@ export async function getPublicLeaguePortal(
       }),
     )
     .flat();
-  const creditState=await withArenaTransaction(arena.id,tx=>playerLessonCredits(tx,arena.id,playerId,arenaSlug));
+  const creditState=teacherOnly ? null : await withArenaTransaction(arena.id,tx=>playerLessonCredits(tx,arena.id,playerId,arenaSlug));
   const teacherCredits=await withArenaTransaction(arena.id,tx=>lessonCreditBalances(tx,arena.id,teacherManagement?.studentAssignments.map(a=>a.student.id)??[]));
   return {
     playerId,

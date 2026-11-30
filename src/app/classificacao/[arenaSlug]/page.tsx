@@ -64,7 +64,7 @@ export default async function PublicStandingsPage(
   const section = resolvePortalSection(requestedSection, arena);
   const needsPortalData = section === "leagues" || section === "lessons" || section === "classes" || section === "teacher";
   const [portal, home, finance, comandas, radar, super12, notifications, reservations] = currentClient ? await Promise.all([
-    needsPortalData && !isSuper12 ? getPublicLeaguePortal(params.arenaSlug, currentClient.playerId, searchParams?.leagueCategory) : null,
+    needsPortalData && !isSuper12 ? getPublicLeaguePortal(params.arenaSlug, currentClient.playerId, searchParams?.leagueCategory, section === "teacher" ? "teacher" : undefined) : null,
     section === "home" || section === "announcements" ? getPublicClientHome(params.arenaSlug, currentClient.playerId) : null,
     section === "finance" || section === "profile" ? getPublicClientFinance(params.arenaSlug, currentClient.playerId) : null,
     (section === "comandas" || section === "finance") ? getPublicClientComandas(params.arenaSlug, currentClient.playerId, { catalog: section === "comandas" }) : null,
