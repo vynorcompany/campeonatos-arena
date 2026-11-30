@@ -260,8 +260,24 @@ async function main() {
           }
           const shot = await send("Page.captureScreenshot", { format: "png", fromSurface: true, captureBeyondViewport: true });
           await writeFile(`${outputDir}/${label}-edit.png`, Buffer.from(shot.data, "base64"));
+
         }
         if (route === "/jogadores") {
+          if (viewport.name === "mobile-320") {
+            const editClient = await send("Runtime.evaluate", {expression:"(() => {const button=document.querySelector('button[aria-label^=\"Editar \"]');button?.click();return Boolean(button);})()",returnByValue:true});
+            if (!editClient.result.value) throw new Error(`${label}: edição de cliente indisponível.`);
+            await pause(200);
+            await send("Emulation.setDeviceMetricsOverride", {width:320,height:240,deviceScaleFactor:1,mobile:true});
+            await pause(200);
+            const shortModal = await send("Runtime.evaluate", {expression:"(() => { const dialog=document.querySelector('[role=dialog]'); const body=dialog?.querySelector('form'); const action=[...(dialog?.querySelectorAll('button')??[])].at(-1); action?.scrollIntoView({block:'nearest'}); const rect=action?.getBoundingClientRect(); return {bodyHeight:body?.getBoundingClientRect().height,scrolls:dialog&&dialog.scrollHeight>dialog.clientHeight,actionFits:rect&&rect.top>=0&&rect.bottom<=innerHeight,overflow:document.documentElement.scrollWidth>innerWidth+1}; })()",returnByValue:true});
+            const short = shortModal.result.value;
+            if (!short || short.bodyHeight < 80 || !short.scrolls || !short.actionFits || short.overflow) throw new Error(`${label}: teclado comprime o formulário ou impede alcançar as ações: ${JSON.stringify(short)}`);
+            await send("Emulation.setDeviceMetricsOverride", {width:viewport.width,height:viewport.height,deviceScaleFactor:1,mobile:true});
+            await pause(200);
+            await send("Input.dispatchKeyEvent", {type:"keyDown",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
+            await send("Input.dispatchKeyEvent", {type:"keyUp",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
+            await pause(200);
+          }
           if (viewport.name !== "desktop") {
             await send("Runtime.evaluate", { expression: "[...document.querySelectorAll('button')].find((item) => item.getAttribute('aria-label') === 'Filtros e ferramentas')?.click()" });
             await pause(200);
