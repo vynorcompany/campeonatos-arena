@@ -906,6 +906,16 @@ async function main() {
       await visit("/agenda", responsive, arenaA.id, `responsive-admin-${responsive.name}`);
       const layout = await send("Runtime.evaluate", {expression:`(() => { const menu=document.querySelector('button[aria-label="Abrir menu"]'); const sidebar=document.querySelector('#arena-mobile-navigation'); const next=document.querySelector('a[aria-label="Próximo dia"]'); const rect=next?.getBoundingClientRect(); return {menu:menu?.getBoundingClientRect().width>0,drawerHidden:getComputedStyle(sidebar).visibility==="hidden",nextFits:rect?.left>=0&&rect?.right<=innerWidth}; })()`,returnByValue:true});
       if(!layout.result.value.menu||!layout.result.value.drawerHidden||!layout.result.value.nextFits)throw new Error(`Navegação gerencial não se adaptou a ${responsive.name}: ${JSON.stringify(layout.result.value)}`);
+      await send("Runtime.evaluate",{expression:`(() => {document.querySelector('button[aria-label="Mostrar horários indisponíveis"]')?.click();})()`});
+      await pause(100);
+      const appointments=await send("Runtime.evaluate",{expression:`[...document.querySelectorAll('td[id^="reserva-"]')].map(item=>({id:item.id,height:item.getBoundingClientRect().height}))`,returnByValue:true});
+      await clickElement('button[aria-label="Ocultar horários indisponíveis"]');
+      await pause(100);
+      const filtered=await send("Runtime.evaluate",{expression:`(() => {const button=document.querySelector('button[aria-label="Mostrar horários indisponíveis"]');return {active:button?.getAttribute('aria-pressed')==="true",hidden:[...document.querySelectorAll('[data-agenda-unavailable]')].every(item=>getComputedStyle(item).display==="none"),appointments:[...document.querySelectorAll('td[id^="reserva-"]')].map(item=>({id:item.id,height:item.getBoundingClientRect().height})),overflow:document.documentElement.scrollWidth>innerWidth+1};})()`,returnByValue:true});
+      if(!filtered.result.value.active||!filtered.result.value.hidden||filtered.result.value.overflow||appointments.result.value.length!==filtered.result.value.appointments.length||appointments.result.value.some((item,index)=>item.id!==filtered.result.value.appointments[index]?.id||Math.abs(item.height-filtered.result.value.appointments[index].height)>1))throw new Error(`Filtro de indisponíveis ocultou reserva ou desajustou a grade: ${JSON.stringify(filtered.result.value)}`);
+      await clickElement('button[aria-label="Mostrar horários indisponíveis"]');
+      await pause(100);
+
       await clickElement('button[aria-label="Abrir menu"]');
       await clickElement('button[aria-label="Fechar menu lateral"]');
     }
