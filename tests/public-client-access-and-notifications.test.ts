@@ -63,7 +63,7 @@ test("public league panels require a signed-in client", () => {
 
   assert.match(standings, /if \(!currentClient\)\s*return/);
   assert.match(standings, /AthletePortalLoginLayout/);
-  assert.match(page, /getPublicLeaguePortal\(params\.arenaSlug, currentClient\.playerId, searchParams\?\.leagueCategory\)/);
+  assert.match(page, /getPublicLeaguePortal\(params\.arenaSlug, currentClient\.playerId, searchParams\?\.leagueCategory, section === "teacher" \? "teacher" : undefined\)/);
 });
 
 test("online bookings create arena notifications that the team can read in the shell", () => {
