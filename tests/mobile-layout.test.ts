@@ -15,7 +15,8 @@ test("arena shell keeps navigation in a closable mobile drawer", () => {
   assert.match(frame, /event\.key === "Escape"/);
   assert.match(frame, /setMenuOpen\(false\)/);
   assert.match(styles, /mobile-nav-open/);
-  assert.match(styles, /viewport-760:-translate-x-full/);
+  assert.match(frame, /min-width: 1100px/);
+  assert.match(styles, /max-\[1099px\]:-translate-x-full/);
 });
 
 test("agenda uses a compact date strip and a contained, keyboard-accessible court grid", () => {
