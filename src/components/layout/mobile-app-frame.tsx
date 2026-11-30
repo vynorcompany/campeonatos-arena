@@ -51,7 +51,7 @@ export function MobileAppFrame({ arenaName, sidebar, children }: { arenaName: st
       <div className="tw:ml-auto tw:shrink-0"><AthletePortalWordmark compact surface="light" /></div>
     </header>
     {menuOpen ? <button type="button" aria-label="Fechar menu" className="tw:fixed tw:inset-0 tw:z-[40] tw:hidden tw:bg-[#07182e]/65 tw:max-[1099px]:block" onClick={() => { setMenuOpen(false); menuButton.current?.focus(); }} /> : null}
-    {menuOpen ? <button type="button" aria-label="Fechar menu lateral" className="tw:fixed tw:right-3 tw:top-3 tw:z-[60] tw:hidden tw:size-10 tw:place-items-center tw:rounded-full tw:bg-white tw:text-[#173b66] tw:shadow-lg tw:max-[1099px]:grid" onClick={() => { setMenuOpen(false); menuButton.current?.focus(); }}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button> : null}
+    {menuOpen ? <button type="button" aria-label="Fechar menu lateral" className="tw:fixed tw:right-[max(12px,env(safe-area-inset-right))] tw:top-[max(12px,env(safe-area-inset-top))] tw:z-[60] tw:hidden tw:size-10 tw:place-items-center tw:rounded-full tw:bg-white tw:text-[#173b66] tw:shadow-lg tw:max-[1099px]:grid" onClick={() => { setMenuOpen(false); menuButton.current?.focus(); }}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button> : null}
     {sidebar}
     {children}
   </div>;

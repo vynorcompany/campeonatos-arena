@@ -29,7 +29,7 @@ export const viewStyles = {
     "tw:[&_.arena-notification-panel]:max-h-[min(420px,_calc(var(--workspace-viewport-height,100vh)_-_36px))]", "tw:[&_:where(button,_select,_a)]:[font-family:'Segoe_UI',_Tahoma,_sans-serif]", "tw:[&.sidebar_.nav-link]:font-[560]", "tw:[&.sidebar_.nav-link]:text-[color:#f8fbff]",
     "tw:[&_.nav-sub-link]:font-[560]", "tw:[&_.nav-sub-link]:text-[color:rgb(248_251_255_/_.9)]", "tw:[&_.nav-link-parent]:text-[color:#f8fbff]", "tw:[&_.nav-sub-link-parent]:text-[color:#f8fbff]",
     "tw:[&_.nav-group-label]:text-[color:#c8defd]",
-    "tw:max-[1099px]:fixed!", "tw:max-[1099px]:inset-y-0", "tw:max-[1099px]:left-0", "tw:max-[1099px]:z-[50]", "tw:max-[1099px]:h-[100dvh]!", "tw:max-[1099px]:w-[min(86vw,320px)]",
+    "tw:max-[1099px]:pl-[max(14px,env(safe-area-inset-left))]!", "tw:max-[1099px]:pt-[max(18px,env(safe-area-inset-top))]!", "tw:max-[1099px]:pb-[max(18px,env(safe-area-inset-bottom))]!", "tw:max-[1099px]:fixed!", "tw:max-[1099px]:inset-y-0", "tw:max-[1099px]:left-0", "tw:max-[1099px]:z-[50]", "tw:max-[1099px]:h-[100dvh]!", "tw:max-[1099px]:w-[min(86vw,320px)]",
     "tw:max-[1099px]:min-h-[0]!", "tw:max-[1099px]:-translate-x-full", "tw:max-[1099px]:invisible", "tw:max-[1099px]:overflow-x-hidden!", "tw:max-[1099px]:overflow-y-auto!",
     "tw:max-[1099px]:[overscroll-behavior:contain]", "tw:max-[1099px]:[transition:transform_200ms_ease,visibility_200ms_ease]", "tw:max-[1099px]:[animation:none]!",
   ].join(" "),
