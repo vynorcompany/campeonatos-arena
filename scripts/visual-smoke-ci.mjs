@@ -1036,12 +1036,15 @@ async function main() {
             if (bookingLayout.result.value) {
               const layout=bookingLayout.result.value;
               if(!layout.slots||layout.disabled||!layout.servicesBelow||!layout.durationAbove||layout.dateField||layout.selected!==layout.expected)throw new Error(`${label}: disponibilidade ou posição dos serviços incorreta: ${JSON.stringify(layout)}`);
+              const reviewAction=await send("Runtime.evaluate",{expression:`(() => {const button=document.querySelector('form:has([aria-label="Etapas da reserva"]) button[data-portal-action]');return {height:button.getBoundingClientRect().height,font:parseFloat(getComputedStyle(button).fontSize)};})()`,returnByValue:true});
+              if(reviewAction.result.value.height<44||reviewAction.result.value.font<16)throw new Error(`${label}: ação de revisar reserva pequena demais para toque.`);
               const before=await db.scheduleOccurrence.count({where:{arenaId:arenaA.id,sourceType:"ONLINE_BOOKING"}});
               await clickElement('form:has([aria-label="Etapas da reserva"]) button[data-portal-action]');
               await pause(400);
               const review=await send("Runtime.evaluate",{expression:`(() => { const review=document.querySelector('[aria-label="Revisão da reserva"]'); const dialog=review?.closest('[role="dialog"]'); const box=dialog?.getBoundingClientRect(); const edit=dialog?.querySelector('[data-booking-edit]')?.getBoundingClientRect(); return {review:Boolean(review),total:document.querySelector('output[aria-label="Valor total da reserva"]')?.textContent,mobile:innerWidth<=700,dialog:Boolean(dialog),fits:!dialog||(box.top>=0&&box.left>=0&&box.right<=innerWidth+1&&box.bottom<=innerHeight+1&&edit.bottom<=box.bottom),scrollTop:dialog?review.parentElement.scrollTop:0}; })()`,returnByValue:true});
               if(!review.result.value.review||review.result.value.total!==layout.total||before!==await db.scheduleOccurrence.count({where:{arenaId:arenaA.id,sourceType:"ONLINE_BOOKING"}}))throw new Error(`${label}: revisão alterou o total ou enviou uma reserva antes da confirmação.`);
               if(review.result.value.mobile&&(!review.result.value.dialog||!review.result.value.fits||review.result.value.scrollTop!==0))throw new Error(`${label}: revisão mobile deve abrir no topo de um modal com ações visíveis.`);
+              if(review.result.value.mobile){const facts=await send("Runtime.evaluate",{expression:`[...document.querySelectorAll('[aria-label="Revisão da reserva"] dl dd')].every(item=>parseFloat(getComputedStyle(item).fontSize)>=18)`,returnByValue:true});if(!facts.result.value)throw new Error(`${label}: horário e duração perderam destaque na revisão.`);}
               const reviewShot=await send("Page.captureScreenshot",{format:"png",fromSurface:true});
               await writeFile(`${outputDir}/${label}-revisao.png`,Buffer.from(reviewShot.data,"base64"));
               await clickElement('[data-booking-edit]');

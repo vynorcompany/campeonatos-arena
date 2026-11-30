@@ -42,15 +42,20 @@ export default async function PublicStandingsPage(
   const searchParams = await props.searchParams;
   const params = await props.params;
   const directBooking = searchParams?.section === "booking-direct";
-  const alias = await getPortalAlias(params.arenaSlug);
-  if (alias && alias !== params.arenaSlug) redirect(searchParams?.section === "booking" || directBooking ? arenaBookingPath(alias) : `/classificacao/${alias}`);
   const requestedSection = directBooking ? "booking" : searchParams?.section === "schedule" || searchParams?.section === "home" || searchParams?.section === "announcements" || searchParams?.section === "finance" || searchParams?.section === "comandas" || searchParams?.section === "leagues" || searchParams?.section === "booking" || searchParams?.section === "reservations" || searchParams?.section === "lessons" || searchParams?.section === "classes" || searchParams?.section === "profile" || searchParams?.section === "teacher" || searchParams?.section === "radar" ? searchParams.section : "home";
   const isSuper12 = requestedSection === "leagues" && searchParams?.eventTab === "super12";
-  const [data, { currentClient, athleteIdentity }, arenaShell] = await Promise.all([
+  // Begin independent reads together, without delaying canonical-link redirects.
+  // Settlement also handles failures if an alias redirects before these reads finish.
+  const bootstrap = Promise.all([
     requestedSection === "leagues" && !isSuper12 ? getArenaPublicStandings(params.arenaSlug, { ...searchParams, league: searchParams?.leagueCategory ?? searchParams?.league }) : null,
     getPublicPlayerContext(params.arenaSlug),
     requestedSection === "leagues" && !isSuper12 ? null : getPublicArenaShell(params.arenaSlug),
-  ]);
+  ] as const).then(value => ({ ok: true as const, value }), error => ({ ok: false as const, error }));
+  const alias = await getPortalAlias(params.arenaSlug);
+  if (alias && alias !== params.arenaSlug) redirect(searchParams?.section === "booking" || directBooking ? arenaBookingPath(alias) : `/classificacao/${alias}`);
+  const initial = await bootstrap;
+  if (!initial.ok) throw initial.error;
+  const [data, { currentClient, athleteIdentity }, arenaShell] = initial.value;
   const arena = data?.arena ?? arenaShell;
   if (!arena) {
     notFound();
@@ -62,7 +67,7 @@ export default async function PublicStandingsPage(
     needsPortalData && !isSuper12 ? getPublicLeaguePortal(params.arenaSlug, currentClient.playerId, searchParams?.leagueCategory) : null,
     section === "home" || section === "announcements" ? getPublicClientHome(params.arenaSlug, currentClient.playerId) : null,
     section === "finance" || section === "profile" ? getPublicClientFinance(params.arenaSlug, currentClient.playerId) : null,
-    (section === "comandas" || section === "finance") ? getPublicClientComandas(params.arenaSlug, currentClient.playerId) : null,
+    (section === "comandas" || section === "finance") ? getPublicClientComandas(params.arenaSlug, currentClient.playerId, { catalog: section === "comandas" }) : null,
     section === "radar" ? getPublicDoublesRadar(params.arenaSlug, currentClient.playerId, { gender: searchParams?.radarGender, category: searchParams?.radarCategory, athleteId: searchParams?.athlete }) : null,
     section === "leagues" && isSuper12 ? getPublicSuper12(params.arenaSlug, currentClient.playerId, searchParams?.super12) : null,
     getAthletePortalNotifications(params.arenaSlug, currentClient.playerId),
