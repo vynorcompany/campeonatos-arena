@@ -2,7 +2,7 @@
 import { viewStyles } from "./account-access-forms.utilities";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { acceptArenaInviteAction, completePasswordResetAction, requestPasswordResetAction, type AccountAccessState } from "@/lib/actions/account-access";
 import { SubmitButton } from "@/components/forms/submit-button";
 
@@ -14,7 +14,8 @@ function FormFeedback({ state }: { state: AccountAccessState }) {
 
 export function RequestPasswordResetForm() {
   const [state, action] = useActionState(requestPasswordResetAction, initialState);
-  return <form action={action} className={viewStyles.stack_md_login_form}><label className={viewStyles.field}>E-mail cadastrado<input name="email" type="email" autoComplete="email" required /></label><FormFeedback state={state} /><SubmitButton label="Enviar link de recuperação" pendingLabel="Enviando..." className={viewStyles.button_button_primary_button_block} /></form>;
+  const [email, setEmail] = useState("");
+  return <form action={action} className={viewStyles.stack_md_login_form}><label className={viewStyles.field}>E-mail cadastrado<input name="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label><FormFeedback state={state} /><SubmitButton label="Enviar link de recuperação" pendingLabel="Enviando..." className={viewStyles.button_button_primary_button_block} /></form>;
 }
 
 export function CompletePasswordResetForm({ token }: { token: string }) {

@@ -1,7 +1,7 @@
 "use client";
 import { viewStyles } from "./login-form.utilities";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { loginAction, type LoginState } from "@/lib/auth/actions";
 import { BotTrap } from "@/components/forms/bot-trap";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -13,12 +13,13 @@ const initialState: LoginState = {
 
 export function LoginForm() {
   const [state, formAction] = useActionState(loginAction, initialState);
+  const [email, setEmail] = useState("");
 
   return (
     <form action={formAction} className={viewStyles.stack_md_login_form}><BotTrap/>
       <div className={viewStyles.field}>
         <label htmlFor="email">E-mail</label>
-        <input id="email" name="email" type="email" autoComplete="username" placeholder="voce@suaarena.com" required />
+        <input id="email" name="email" type="email" autoComplete="username" placeholder="voce@suaarena.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
       </div>
 
       <div className={viewStyles.field}>
