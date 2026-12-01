@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule verified remote Arena recovery points
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target

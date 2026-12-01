@@ -1,0 +1,21 @@
+[Unit]
+Description=Verified encrypted Arena recovery point in remote storage
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+Environment=ARENA_RECOVERY_CONFIG=/etc/vynor/arena-recovery/config.json
+EnvironmentFile=/etc/vynor/arena-recovery/remote.env
+LoadCredential=arena-remote.json:/etc/vynor/arena-recovery/remote-credentials.json
+ExecStartPre=/usr/local/bin/node /opt/arena-recovery/releases/${ARENA_RELEASE_SHA}/services/recovery/release-check.mjs
+ExecStart=/usr/local/bin/node /opt/arena-recovery/releases/${ARENA_RELEASE_SHA}/services/recovery/remote-recovery-cli.mjs
+TimeoutStartSec=4h
+TimeoutStopSec=10min
+Nice=15
+IOSchedulingClass=idle
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only

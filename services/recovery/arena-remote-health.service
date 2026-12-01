@@ -1,0 +1,21 @@
+[Unit]
+Description=Check freshness of the verified remote Arena recovery point
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+Environment=ARENA_RECOVERY_CONFIG=/etc/vynor/arena-recovery/config.json
+EnvironmentFile=/etc/vynor/arena-recovery/remote.env
+Environment=ARENA_REMOTE_REQUIRE_SERVICE_SUCCESS=1
+LoadCredential=arena-remote.json:/etc/vynor/arena-recovery/remote-credentials.json
+ExecStartPre=/usr/local/bin/node /opt/arena-recovery/releases/${ARENA_RELEASE_SHA}/services/recovery/release-check.mjs
+ExecStart=/usr/local/bin/node /opt/arena-recovery/releases/${ARENA_RELEASE_SHA}/services/recovery/remote-recovery-cli.mjs --health
+TimeoutStartSec=3min
+Nice=15
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/vynor/arena-recovery
