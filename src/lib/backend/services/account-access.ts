@@ -11,7 +11,7 @@ export type AccountAccessState = { error: string | null; success: string | null;
 const emailSchema = z.string().trim().email("Informe um e-mail válido.");
 const passwordSchema = z.string().min(10, "A senha deve ter pelo menos 10 caracteres.");
 const tokenSchema = z.string().regex(/^[a-f0-9]{64}$/i);
-const genericResetMessage = "Se este e-mail estiver cadastrado, enviaremos um link de recuperação válido por 30 minutos.";
+const genericResetMessage = "Solicitação recebida. Se este e-mail estiver cadastrado e o envio for autorizado, você receberá um link válido por 30 minutos. Confira também o spam. Se não chegar, confira o e-mail ou aguarde 15 minutos antes de tentar novamente.";
 
 function accountUrl(path: string, token: string) {
   if (!env.appUrl) return `${path}?${new URLSearchParams({ token })}`;
