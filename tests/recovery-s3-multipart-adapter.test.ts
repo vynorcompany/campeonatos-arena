@@ -17,7 +17,7 @@ const commands = { CreateMultipartUploadCommand: Begin, UploadPartCommand: Part,
 
 test('S3 commands send and recover an encrypted synthetic stream', async () => {
   const calls: any[] = [], pieces: Buffer[] = [];
-  const client = { async send(command: any) { calls.push(command); if (command instanceof Begin) return { UploadId: 'synthetic' }; if (command instanceof Part) { pieces.push(Buffer.from(command.input.Body)); return { ETag: 'etag' }; } return {}; } };
+  const client = { async send(command: any) { calls.push(command); if (command instanceof Begin) return { UploadId: 'synthetic' }; if (command instanceof Part) { pieces.push(Buffer.from((command.input as { Body: Uint8Array }).Body)); return { ETag: 'etag' }; } return {}; } };
   const adapter = s3MultipartAdapter(client, commands, { bucket: 'test-bucket', key: 'objects/synthetic.enc' });
   const key = randomBytes(32), data = Buffer.from('synthetic recovery data');
   await encryptToWritable(Readable.from([data]), multipartSink(adapter), key);
